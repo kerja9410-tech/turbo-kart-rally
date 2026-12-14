@@ -1,0 +1,79 @@
+// Run from the repository root on x64 Windows. No global npm packages required.
+import { createHash } from 'node:crypto';
+import { createReadStream, existsSync } from 'node:fs';
+import { cp, mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { resolve, join } from 'node:path';
+import { tmpdir } from 'node:os';
+import '../build.mjs';
+
+if (process.platform !== 'win32' || process.arch !== 'x64') throw Error('Build on Windows x64');
+const electron = '45.7.0';
+const archive = 'electron-v' + electron + '-win32-x64.zip';
+// SHA-256 published with electron@45.7.0 in checksums.json.
+const expected = '911cf1d9f6f0af55971f53a3e316b5c22706eaba6c54095f976446932c3cfd82';
+const cache = resolve('.work', archive);
+const name = 'Blessing-Kart-Windows-x64';
+const folder = resolve('dist', name);
+const zip = resolve('dist', name + '.zip');
+const exe = join(folder, 'Blessing Kart Racing.exe');
+function run(program, args, opts = {}) {
+  execFileSync(program, args, { windowsHide: true, stdio: 'inherit', ...opts });
+}
+async function valid() {
+  if (!existsSync(cache)) return false;
+  const hash = createHash('sha256');
+  for await (const bytes of createReadStream(cache)) hash.update(bytes);
+  return hash.digest('hex') === expected;
+}
+await mkdir('.work', { recursive: true });
+if (!(await valid())) {
+  run('curl.exe', [
+    '-fsSL',
+    '--retry',
+    '3',
+    '--proto',
+    '=https',
+    '--proto-redir',
+    '=https',
+    '-o',
+    cache,
+    'https://github.com/electron/electron/releases/download/v' + electron + '/' + archive,
+  ]);
+  if (!(await valid())) throw Error('Electron SHA-256 mismatch');
+}
+console.log('Verified Electron ' + electron);
+await mkdir(folder, { recursive: true });
+run('tar.exe', ['-xf', cache, '-C', folder]);
+await rename(join(folder, 'electron.exe'), exe);
+await rm(join(folder, 'resources/default_app.asar'), { force: true });
+const dest = join(folder, 'resources/app');
+for (const path of ['index.html', 'src', 'vendor', 'server.mjs', 'LICENSE']) {
+  await cp('dist/Blessing-Kart/' + path, join(dest, path), { recursive: true });
+}
+for (const path of ['package.json', 'desktop.cjs']) await cp('desktop/' + path, join(dest, path));
+for (const path of ['README.md', 'docs/BLESSFINITY.md']) await cp(path, join(folder, path));
+await writeFile(
+  join(folder, 'MULAI DI SINI.txt'),
+  [
+    'BLESSING KART RACING   /   Windows x64',
+    '',
+    'Ekstrak seluruh ZIP lalu buka Blessing Kart Racing.exe.',
+    'Buka Trigger studio dan klik Pilih tombol pada trigger yang kamu mau.',
+    'Tekan tombol atau pilih dari daftar, lalu Simpan.',
+    'Atur Keystroke yang sama di Blessfinity. Fokuskan game dan tunggu GO.',
+    'Baca README.md untuk kontrol game dan docs/BLESSFINITY.md untuk API.',
+  ].join('\r\n'),
+);
+const profile = await mkdtemp(join(tmpdir(), 'blessing-qa-'));
+try {
+  run(exe, ['--check-startup', '--user-data-dir=' + profile], {
+    env: { ...process.env, PORT: '49172' },
+    timeout: 60000,
+  });
+  console.log('PASS · packaged window loaded local game');
+} finally {
+  await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+}
+run('tar.exe', ['-a', '-cf', zip, '-C', 'dist', name]);
+console.log(zip);

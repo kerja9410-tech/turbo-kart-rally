@@ -1,5 +1,13 @@
 # Protokol Blessfinity lokal · v1
 
+## Keystroke
+
+Buka Trigger studio di game dan pilih tombol untuk setiap efek. Di aplikasi desktop Blessfinity, pasangkan aksi Keystroke dengan tombol yang sama pada event yang diinginkan. Untuk kombinasi, pilih **Gabung dengan langkah terakhir (+)** sehingga semua tombol dikirim bersamaan. Pastikan Keyboard aktif, fokuskan jendela game dan mulai balapan. Keystroke berjalan tanpa Connect atau token API. Jangan memasang aksi API dan keystroke untuk efek yang sama pada satu event kecuali ingin memicunya dua kali.
+
+## API HTTP
+
+Aplikasi Windows sudah menjalankan server sendiri di port **4178**. Ganti 4177 pada contoh berikut dengan 4178 untuk versi Windows. Periksa alamat aktual di Trigger studio → Blessfinity. Contoh di bawah menggunakan versi browser.
+
 Satu host, satu tab aktif, satu balapan. Jalankan node server.mjs dan buka http://127.0.0.1:4177/ di Chrome. Mode TikTok Interactive menyalakan autopilot dan mencoba tersambung saat masuk balapan. Untuk mode lain, buka T → Blessfinity → Connect. Klik Copy API token di komputer host. Token acak berlaku selama proses server hidup. Alternatif untuk layanan host ialah variabel lingkungan BLESSFINITY_TOKEN yang diisi string acak minimal 20 karakter alfanumerik. Jangan masukkan token ke repo, URL, chat atau overlay siaran.
 
 Aplikasi desktop Blessfinity dapat mengirim permintaan HTTP dari proses lokalnya. Sesuaikan PORT jika digunakan. Browser lintas asal tidak diizinkan. Konfigurasikan pemetaan gift → triggerId di sisi Blessfinity. Tidak ada ketergantungan pada suatu gift maupun SDK TikTok.

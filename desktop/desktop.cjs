@@ -1,0 +1,76 @@
+const { app, BrowserWindow, dialog, Menu } = require('electron');
+const { once } = require('node:events');
+const checking = app.commandLine.hasSwitch('check-startup');
+const hidden = checking || app.commandLine.hasSwitch('hidden-test');
+const port = Number(process.env.PORT || 4178);
+let window, server;
+async function start() {
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error('Invalid PORT');
+  process.env.PORT = String(port);
+  ({ server } = await import('./server.mjs'));
+  if (!server.listening) await once(server, 'listening');
+  const url = 'http://127.0.0.1:' + port + '/';
+  Menu.setApplicationMenu(null);
+  window = new BrowserWindow({
+    title: 'Blessing Kart Racing',
+    width: 1366,
+    height: 800,
+    minWidth: 850,
+    minHeight: 540,
+    backgroundColor: '#091934',
+    show: false,
+    autoHideMenuBar: true,
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true,
+      sandbox: true,
+      backgroundThrottling: false,
+    },
+  });
+  const contents = window.webContents;
+  contents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  contents.on('will-navigate', (event, destination) => {
+    if (destination !== url) event.preventDefault();
+  });
+  contents.session.setPermissionRequestHandler((_web, permission, respond) =>
+    respond(permission === 'clipboard-sanitized-write'),
+  );
+  contents.session.on('will-download', (event) => event.preventDefault());
+  window.on('closed', () => {
+    window = null;
+  });
+  if (!hidden) window.once('ready-to-show', () => window?.show());
+  await window.loadURL(url);
+  if (checking) {
+    const ok = await contents.executeJavaScript(
+      "document.title === 'Blessing Kart Racing' && !!document.querySelector('#game-canvas') && document.querySelector('script[type=module]')?.src === location.origin + '/src/main.js'",
+    );
+    app.exit(ok ? 0 : 2);
+  }
+}
+app.setAppUserModelId('id.blessing.kart.racing');
+if (!app.requestSingleInstanceLock()) {
+  app.exit(hidden ? 3 : 0);
+} else {
+  app.on('second-instance', () => {
+    if (window?.isMinimized()) window.restore();
+    window?.focus();
+  });
+  app.on('window-all-closed', () => app.quit());
+  app.on('before-quit', () => {
+    server?.close();
+    server?.closeAllConnections();
+  });
+  app
+    .whenReady()
+    .then(start)
+    .catch((error) => {
+      const msg =
+        error.code === 'EADDRINUSE'
+          ? 'Port ' + port + ' sedang dipakai. Tutup aplikasi lain yang memakai port tersebut atau ubah PORT.'
+          : error.message;
+      if (!hidden) dialog.showErrorBox('Blessing Kart Racing', msg);
+      else console.error(msg);
+      app.exit(1);
+    });
+}

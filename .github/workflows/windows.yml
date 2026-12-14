@@ -1,0 +1,34 @@
+name: Build Blessing Kart for Windows
+
+on:
+  push:
+    branches: [blessing, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+      - name: Test trigger queue
+        run: node qa/queue.mjs
+      - name: Test custom keystrokes
+        run: node qa/keystrokes.mjs
+      - name: Build and open Windows app
+        run: node desktop/build-windows.mjs
+      - name: Upload portable ZIP
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          path: dist/Blessing-Kart-Windows-x64.zip
+          archive: false
+          if-no-files-found: error
+

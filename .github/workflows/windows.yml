@@ -31,4 +31,3 @@ jobs:
           path: dist/Blessing-Kart-Windows-x64.zip
           archive: false
           if-no-files-found: error
-

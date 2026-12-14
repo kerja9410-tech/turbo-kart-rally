@@ -55,6 +55,10 @@ Support membantu pembalap, Sabotage mengganggu. Special Cinematic memiliki pilih
 
 Game memakai Three.js WebGL2. Mulai dengan High pada 720p dan coba Medium atau batasi FPS bila aplikasi siaran kehilangan frame. Render scale dikalikan tinggi pilihan dan mengikuti aspek jendela, maksimum 4096 × 2160. Pengaturan, status enable setiap trigger dan tim khusus disimpan di profil browser. Pengujian host bersama aplikasi siaran dan uji durasi panjang masih diperlukan.
 
+## Pengujian dari source
+
+Jalankan `node qa/queue.mjs` dan `node qa/keystrokes.mjs` untuk menguji antrean dan pemetaan 25 trigger. Untuk tes antarmuka, sediakan Playwright yang dapat diakses Node.js dan Google Chrome, lalu jalankan `node qa/check.cjs keys`. Setelah membuat build Windows, jalankan `node qa/desktop.cjs` untuk menguji aplikasi dengan profil sementara. Pengujian ini memakai input simulasi dan server lokal.
+
 ## Lisensi
 
 Berbasis [Turbo Kart Rally](https://github.com/bridge-mind/turbo-kart-rally) © 2026 BridgeMind. Sertakan [LICENSE](LICENSE) dalam salinan atau distribusi substansial. Three.js r170 beserta addon berlisensi MIT di vendor/THREE-LICENSE.txt. Font Latin Lilita One, Nunito dan Racing Sans One dari paket Fontsource 5.3.1 disertakan bersama teks SIL Open Font License masing-masing di vendor/. Visual dunia dan audio dibentuk secara prosedural. Tidak ada file aset dari game referensi.

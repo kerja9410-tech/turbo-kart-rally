@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { catalog, Queue } from '../src/catalog.mjs';
 import { keyGroups, fromEvent, hotkeys, chord } from '../src/keystrokes.mjs';
 const key = (code, props = {}) => ({ code, ...props });
 for (const [code, expect] of Object.entries({
@@ -40,4 +41,19 @@ h.up(key('ControlLeft'), true);
 h.down(key('ControlLeft', { ctrlKey: true }));
 h.up(key('ControlLeft'), false);
 assert.deepEqual(hits, ['S01', 'C01', 'D01']);
+const ids = [...catalog.keys()];
+const letters = [...'ABCDEFGHIJKLMNOPQRSTUVWXY'];
+assert.equal(ids.length, letters.length);
+const queue = new Queue(() => ({}));
+const all = hotkeys(new Map(letters.map((letter, i) => [letter, ids[i]])), (triggerId, combo) => {
+  assert.equal(queue.push({ triggerId, eventId: 'key-' + combo }), 'queued');
+});
+for (const letter of letters) {
+  const event = key('Key' + letter);
+  assert.equal(all.down(event), true);
+  all.up(event, true);
+}
+assert.deepEqual(queue.history.map((x) => x.id).reverse(), ids);
+assert.equal(all.down(key('KeyZ')), false);
+console.log('PASS · 25 distinct keyboard mappings reached the correct trigger IDs');
 console.log('PASS · keystrokes, numpad, chords, modifiers and repeats');

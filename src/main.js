@@ -144,7 +144,7 @@ let state = 'boot';
 let prevState = null;
 let world = null;
 const graphics=Graphics(renderer,composer,bloom,camera,()=>world,audio);
-const studio=Studio(graphics,()=>world,()=>state,audio);
+const studio=Studio(graphics,()=>world,()=>state,audio,pause);
 document.querySelector('#setup').onclick=graphics.toggle;
 window.addEventListener('keydown',e=>{if(e.code==='KeyG'&&!e.repeat&&!e.target.closest?.('input,select,textarea'))graphics.toggle()});
 const bridge=Bridge(studio);

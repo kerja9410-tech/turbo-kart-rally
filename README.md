@@ -26,6 +26,17 @@ Tekan Enter, pilih pembalap, mode, bodi mobil, kelas dan jumlah lap, lalu Race. 
 | L | Peringkat penonton |
 | B | Alihkan Autopilot |
 
+## Atur keystroke untuk tiap trigger
+
+1. Buka **Trigger studio** dengan T atau klik tombol Studio. Pilih Support, Sabotage atau Special Cinematic. Semua 25 trigger awalnya tanpa keystroke.
+2. Klik **Pilih tombol** di baris efek yang kamu mau. Tekan satu tombol atau kombinasinya. Kamu juga bisa memilih dari daftar dan menyalakan CTRL, ALT, SHIFT atau WIN. Periksa hasilnya lalu klik **Simpan**.
+3. Di Blessfinity desktop, gunakan aksi **Keystroke** dengan nama tombol yang sama. Untuk kombinasi, gabungkan tombol dalam satu langkah dengan tanda +. Pilih mode tekan tombol. Kembalikan fokus ke game, tunggu GO, lalu coba aksinya.
+4. Klik lagi tombol yang terpasang untuk mengganti atau **Hapus**. **Pindahkan** memindahkan kombinasi dari trigger sebelumnya. Hilangkan centang untuk menonaktifkan efek tanpa kehilangan pilihan tombol.
+
+Tombol aktif saat balapan, termasuk saat memakai Autopilot. Setiap penekanan mengirim satu event bernama Keystroke dengan nilai bawaan efek. Menahan tombol tidak mengulang event. Kotak teks, menu dan jeda tidak memicu efek. Mapping mengalahkan kontrol bawaan saat balapan. Bila T dipakai, klik **Studio** di tengah bawah layar untuk membuka panel dan mengakses Pause. Esc menutup panel yang terbuka. Jika SHIFT dipakai sebagai bagian kombinasi, gunakan E atau X untuk item dan Spasi untuk drift.
+
+Pengaturan tersimpan di perangkat ini per profil aplikasi atau browser. Windows dan browser bisa mengambil alih pintasan sistem. Gunakan tombol yang didukung aplikasi pengirim. Keystroke hanya mengirim tombol. Pakai API jika ingin mencantumkan nama penonton, foto, jumlah gift atau target khusus.
+
 ## Simulasi gift
 
 Pilih Autopilot, tunggu GO, tekan T. Buka Simulation & gift combo untuk mengatur pengirim, jumlah, intensitas, durasi dan target. Biarkan durasi kosong untuk nilai bawaan tiap efek. Tekan Test untuk melihat efek langsung di lintasan. Stress ×50 memasukkan 50 permintaan simulasi yang dapat digabungkan. Reset effects menghapus efek aktif dan antrean. Esc menutup panel. Tes ikut dihitung dalam skor simulasi. Mulai ulang sebelum siaran.

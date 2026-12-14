@@ -203,7 +203,142 @@ body:is([data-state='title'], [data-state='paused']) .dock {
 .drawer .event {
   padding: 9px 0;
   border-top: 1px solid #a1c3d91f;
-  gap: 11px;
+  gap: 8px;
+}
+#studio {
+  width: min(476px, 95vw);
+}
+.key-summary {
+  color: #9ac0d9;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+.key-summary b {
+  color: #77f5df;
+  text-transform: uppercase;
+  letter-spacing: 1.3px;
+}
+.drawer .key-bind {
+  width: 102px;
+  color: #bcd2ed;
+  background: #10243d;
+  border: 1px dashed #6785a6;
+  padding: 7px 5px;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+.drawer .assigned {
+  background: #173d51;
+  color: #77f5df;
+  border: 1px solid #358b89;
+  font-size: 11px;
+}
+#keyPicker {
+  margin: auto;
+  padding: 24px;
+  color: #f3fbff;
+  width: min(406px, 94vw);
+  background: linear-gradient(150deg, #183652, #0a1730);
+  border: 1px solid #6d9fbb70;
+  border-radius: 20px;
+  box-shadow: 0 20px 60px #02081988;
+  font:
+    800 14px Nunito,
+    sans-serif;
+}
+#keyPicker::backdrop {
+  background: #020b1bb5;
+}
+#keyPicker small {
+  color: #7ce9d5;
+  letter-spacing: 1.3px;
+}
+#keyPicker h2 {
+  font: 28px Racing;
+  margin: 8px 0;
+}
+#keyPicker p {
+  color: #bed1e7;
+  margin: 10px 0 14px;
+}
+#keyPicker output {
+  display: block;
+  text-align: center;
+  outline: none;
+  color: #ffda71;
+  background: #091a30;
+  border: 1px solid #f9cc615e;
+  border-radius: 12px;
+  padding: 17px 8px;
+  overflow-wrap: anywhere;
+  font-size: 19px;
+}
+#keyPicker .key-options,
+#keyPicker footer {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+#keyPicker button,
+#keyPicker select {
+  color: #fff;
+  font: inherit;
+  border-radius: 9px;
+  background: #223e5c;
+  border: 1px solid #ffffff24;
+  cursor: pointer;
+  padding: 9px 12px;
+}
+#keyPicker select {
+  margin-top: 10px;
+  width: 100%;
+}
+#keyPicker .key-options button {
+  flex: 1;
+  font-size: 12px;
+  padding: 8px 0;
+}
+#keyPicker button[aria-pressed='true'],
+#keyPicker #saveKey {
+  background: #45f1cf;
+  color: #071c34;
+}
+#keyPicker #unbind {
+  margin-right: auto;
+  color: #ffaaa4;
+  background: transparent;
+}
+#keyPicker button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+#keyPicker button:hover:enabled {
+  border-color: white;
+}
+#keyPicker .key-hint {
+  color: #ffda71;
+  font-size: 13px;
+  min-height: 36px;
+}
+.live-board .nitrous {
+  pointer-events: auto;
+  font-family: inherit;
+  font-weight: 800;
+  border: 1px solid #ffffff20;
+  cursor: pointer;
+}
+@media (max-width: 450px) {
+  #studio {
+    padding: 12px;
+  }
+  #studio .key-bind {
+    width: 72px;
+    font-size: 11px;
+  }
+  #studio nav button {
+    font-size: 11px;
+  }
 }
 .event div {
   flex: 1;

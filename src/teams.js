@@ -21,7 +21,8 @@ export function Teams(studio, getState, auto) {
   const live = document.createElement('div');
   live.className = 'live-board';
   live.innerHTML =
-    '<div class="side help"></div><div class="side harm"></div><div class="active-gifts"></div><div class="ticker"></div><div class="nitrous"></div>';
+    '<div class="side help"></div><div class="side harm"></div><div class="active-gifts"></div><div class="ticker"></div><button class="nitrous"></button>';
+  live.querySelector('.nitrous').onclick = studio.toggle;
   document.body.append(live);
   const board = document.createElement('aside');
   board.className = 'drawer leaders';
@@ -125,7 +126,7 @@ export function Teams(studio, getState, auto) {
       (p.auto ? 'AUTO' : 'MANUAL') +
       '   ·   NITRO ' +
       (p.k?.boostTimer > 0 ? p.k.boostTimer.toFixed(1) + 's' : '—') +
-      '   ·   T  STUDIO';
+      (studio.bound('T') ? '   ·   STUDIO' : '   ·   T  STUDIO');
   });
   function results(root) {
     const stats = document.createElement('button');

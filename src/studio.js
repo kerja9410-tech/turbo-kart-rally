@@ -1,5 +1,6 @@
 import { catalog, Queue } from './catalog.mjs';
 import { playEffect } from './play.js';
+import { KeyPicker } from './key-picker.js';
 const el = (tag, cls, parent, html = '') => {
   const e = document.createElement(tag);
   e.className = cls;
@@ -8,14 +9,14 @@ const el = (tag, cls, parent, html = '') => {
   return e;
 };
 const categories = ['Support', 'Sabotage', 'Special Cinematic'];
-export function Studio(graphics, getWorld, getState, audio) {
+export function Studio(graphics, getWorld, getState, audio, pause) {
   const pane = el(
     'aside',
     'drawer',
     document.body,
     `
  <header>Trigger studio<button id="closeStudio">×</button></header>
- <div class="row"><small id="fps"></small><small id="q"></small></div>
+ <div class="row"><small id="fps"></small><small id="q"></small><button id="pauseRace" hidden>Pause</button></div>
  <div id="connect"></div><div id="notice"></div>
  <div class="row actions"><button id="random">Random</button><button id="stress">Stress ×50</button><button id="clear">Reset effects</button></div>
  <details><summary>Simulation & gift combo</summary>
@@ -26,7 +27,9 @@ export function Studio(graphics, getWorld, getState, audio) {
  <label>Quantity × combo<input id="quantity" type="number" min="1" max="100" value="1"></label>
  <label>Target<select id="target"><option value="">Default</option><option>player</option><option>rival</option><option>leader</option></select></label>
  </details>
- <nav></nav><section></section>
+ <nav></nav>
+ <div class="row key-summary"><b>Keystroke</b><span id="keyCount"></span></div>
+ <section></section>
  <details open><summary>Trigger history</summary><pre></pre></details>`,
   );
   pane.id = 'studio';
@@ -39,8 +42,11 @@ export function Studio(graphics, getWorld, getState, audio) {
   const save = () => {
     try {
       localStorage.bkrTriggers = JSON.stringify(prefs);
-    } catch {}
+    } catch {
+      $('#notice').textContent = 'Pengaturan hanya berlaku sampai game ditutup.';
+    }
   };
+  const picker = KeyPicker(pane, prefs, save, () => getState() === 'racing', fire);
   let queue,
     frames = 0,
     t0 = performance.now(),
@@ -85,13 +91,23 @@ export function Studio(graphics, getWorld, getState, audio) {
         on.title = 'Enabled';
         on.onchange = () => {
           cfg.enabled = on.checked;
+          picker.refresh();
           save();
+          on.blur();
         };
         const info = el(
           'div',
           '',
           item,
-          '<b>' + e.id + ' &nbsp; ' + e.name + '</b><p>' + e.description + ' · ' + e.duration / 1000 + 's</p>',
+          '<b>' +
+            e.id +
+            ' &nbsp; ' +
+            e.name +
+            '</b><p>' +
+            e.description +
+            ' · ' +
+            e.duration / 1000 +
+            's</p>',
         );
         if (e.group === 'special') {
           const team = el('select', '', info, '<option>Sabotage</option><option>Support</option>');
@@ -101,8 +117,12 @@ export function Studio(graphics, getWorld, getState, audio) {
             save();
           };
         }
+        const bind = el('button', 'key-bind', item);
+        bind.dataset.bind = e.id;
+        bind.onclick = () => picker.edit(e.id);
         el('button', 'test', item, 'Test').onclick = () => test(e.id);
       }
+    picker.refresh();
   }
   categories.forEach((c) => (el('button', '', $('nav'), c).onclick = () => list(c)));
   list(categories[0]);
@@ -126,16 +146,21 @@ export function Studio(graphics, getWorld, getState, audio) {
           : 'Start a race to preview effects. Press T to hide.';
   };
   $('#closeStudio').onclick = toggle;
+  $('#pauseRace').onclick = () => {
+    pane.hidden = true;
+    pause();
+  };
   el('button', '', document.querySelector('.dock'), 'Trigger studio · T').onclick = toggle;
   addEventListener(
     'keydown',
     (e) => {
+      if (picker.handle(e)) return;
       if (e.code === 'Escape' && (!pane.hidden || !graphics.pane.hidden)) {
         pane.hidden = graphics.pane.hidden = true;
         e.stopImmediatePropagation();
         return;
       }
-      if (e.target.matches('input,select,textarea')) {
+      if (e.target.matches?.('input,select,textarea') || e.target.isContentEditable || e.isComposing) {
         e.stopImmediatePropagation();
         return;
       }
@@ -154,6 +179,7 @@ export function Studio(graphics, getWorld, getState, audio) {
     if (t - sample > 160) {
       sample = t;
       before(queue);
+      if (!pane.hidden) $('#pauseRace').hidden = getState() !== 'racing';
       if (!pane.hidden && queue) {
         $('#q').textContent = queue.active.length + ' active · ' + queue.pending.length + ' queued';
         $('pre').textContent = queue.history
@@ -172,6 +198,7 @@ export function Studio(graphics, getWorld, getState, audio) {
     frame,
     fire,
     pane,
+    bound: picker.bound,
     toggle,
     onPlay: (fn) => (handler = fn),
     onFrame: (fn) => (before = fn),

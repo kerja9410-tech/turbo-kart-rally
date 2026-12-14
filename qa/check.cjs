@@ -5,6 +5,7 @@ const { chromium } = require('playwright'),
 const { execFileSync } = require('node:child_process');
 const name = process.argv[2] || 'before';
 const root = path.resolve(process.env.GAME_ROOT || '.');
+fs.mkdirSync('docs/evidence', { recursive: true });
 const server = http.createServer((req, res) => {
   const f = path.resolve(root, '.' + (req.url === '/' ? '/index.html' : req.url.split('?')[0]));
   if (!f.startsWith(root + path.sep) || !fs.existsSync(f) || !fs.statSync(f).isFile())

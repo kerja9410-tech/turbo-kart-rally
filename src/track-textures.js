@@ -37,10 +37,10 @@ function speckle(ctx, w, h, count, colors, rand, minS = 1, maxS = 2.5) {
 
 // Asphalt: u across road (0 = left edge, 1 = right edge), v along the road.
 export function makeAsphaltTexture() {
-  const W = 512, H = 512;
+  const W = 1024, H = 1024;
   const [c, ctx] = canvas(W, H);
   const rand = rng(11);
-  ctx.fillStyle = '#5b5f68';
+  ctx.fillStyle = '#484859';
   ctx.fillRect(0, 0, W, H);
   // large soft blotches
   for (let i = 0; i < 60; i++) {
@@ -52,9 +52,9 @@ export function makeAsphaltTexture() {
     ctx.fillStyle = g;
     ctx.fillRect(x - r, y - r, r * 2, r * 2);
   }
-  speckle(ctx, W, H, 9000, ['#4a4e56', '#6d717b', '#7d818a', '#3f424a', '#62666f'], rand, 1, 2.2);
+  speckle(ctx, W, H, 94000, ['#4a4e56', '#6d717b', '#7d818a', '#3f424a', '#62666f'], rand, .5, 1.65);
   // subtle tire-wear darker lanes along the racing grooves
-  for (const cx of [0.3, 0.7]) {
+  for (const cx of [0.26, 0.34, 0.66, 0.74]) {
     const g = ctx.createLinearGradient(W * (cx - 0.12), 0, W * (cx + 0.12), 0);
     g.addColorStop(0, 'rgba(30,30,36,0)');
     g.addColorStop(0.5, 'rgba(30,30,36,0.16)');
@@ -66,19 +66,20 @@ export function makeAsphaltTexture() {
   ctx.fillStyle = '#f4f4f0';
   ctx.fillRect(W * 0.035, 0, W * 0.022, H);
   ctx.fillRect(W * (1 - 0.057), 0, W * 0.022, H);
+  for(const x of [0, .966]){ctx.fillStyle='#00dabe';ctx.fillRect(W*x,0,W*.034,H);ctx.fillStyle='#213957';for(let y=0;y<H;y+=64){ctx.beginPath();ctx.moveTo(W*x,y);ctx.lineTo(W*x+34,y+28);ctx.lineTo(W*x,y+48);ctx.fill()}}
   // dashed centre line (yellow)
   ctx.fillStyle = '#ffd54a';
-  for (let y = 0; y < H; y += 256) ctx.fillRect(W * 0.5 - 5, y + 40, 10, 150);
+  for (let y = 0; y < H; y += 512) ctx.fillRect(W * 0.5 - 5, y + 40, 14, 285);
   // faint lane dashes (white)
   ctx.fillStyle = 'rgba(245,245,240,0.55)';
-  for (const lx of [0.27, 0.73]) for (let y = 0; y < H; y += 256) ctx.fillRect(W * lx - 3, y + 170, 6, 70);
+  for (const lx of [0.27, 0.73]) for (let y = 0; y < H; y += 512) ctx.fillRect(W * lx - 3, y + 170, 8, 140);
   return finish(c, { anisotropy: 16 });
 }
 
 // Red/white rumble strip: u across (0..1), v along (one red + one white block per repeat)
 export function makeCurbTexture() {
   const [c, ctx] = canvas(64, 128);
-  ctx.fillStyle = '#e8322f'; ctx.fillRect(0, 0, 64, 64);
+  ctx.fillStyle = '#17234a'; ctx.fillRect(0, 0, 64, 64);
   ctx.fillStyle = '#fbfbf7'; ctx.fillRect(0, 64, 64, 64);
   // bevel shading
   const g = ctx.createLinearGradient(0, 0, 64, 0);
@@ -130,10 +131,10 @@ export function makeBarrierTexture() {
   const W = 1024, H = 128;
   const [c, ctx] = canvas(W, H);
   const panels = [
-    { bg: '#1e6fe8', fg: '#ffffff', text: 'TURBO' },
-    { bg: '#ffd21f', fg: '#e8322f', text: 'KART' },
-    { bg: '#e8322f', fg: '#ffffff', text: 'RALLY' },
-    { bg: '#ffffff', fg: '#1e6fe8', text: '★ GO! ★' },
+    { bg: '#15254d', fg: '#ffffff', text: 'BLESS' },
+    { bg: '#21d4bb', fg: '#e8322f', text: 'KART' },
+    { bg: '#e8322f', fg: '#ffffff', text: 'SURYA' },
+    { bg: '#ffffff', fg: '#1e6fe8', text: 'GAS!' },
   ];
   const pw = W / panels.length;
   panels.forEach((p, i) => {
@@ -141,7 +142,7 @@ export function makeBarrierTexture() {
     ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(i * pw, 0, pw, 18);
     ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(i * pw, H - 18, pw, 18);
     ctx.fillStyle = p.fg;
-    ctx.font = 'bold 72px "Lilita One", "Arial Black", Impact, sans-serif';
+    ctx.font = 'bold 64px "Lilita One", "Arial Black", Impact, sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(p.text, i * pw + pw / 2, H / 2 + 4);
     ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(i * pw, 0, 4, H);
@@ -216,7 +217,7 @@ export function makeBannerTexture(title) {
   const W = 1024, H = 128;
   const [c, ctx] = canvas(W, H);
   const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#ff4d3d'); g.addColorStop(1, '#c81e1e');
+  g.addColorStop(0, '#113568'); g.addColorStop(1, '#10192f');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   // checkered ends
   const S = 16;
@@ -226,9 +227,9 @@ export function makeBannerTexture(title) {
   }
   ctx.fillStyle = '#ffd21f';
   ctx.fillRect(96, 0, W - 192, 8); ctx.fillRect(96, H - 8, W - 192, 8);
-  ctx.font = 'bold 78px "Lilita One", "Arial Black", Impact, sans-serif';
+  ctx.font = '70px Racing, "Arial Black", Impact, sans-serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.lineWidth = 10; ctx.strokeStyle = '#7a0d0d';
+  ctx.lineWidth = 10; ctx.strokeStyle = '#006a80';
   ctx.strokeText(title, W / 2, H / 2 + 5);
   ctx.fillStyle = '#ffffff';
   ctx.fillText(title, W / 2, H / 2 + 5);

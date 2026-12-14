@@ -348,7 +348,7 @@ function normChar(character) {
     color: Number.isFinite(c.color) ? c.color : 0xe53935,
     accent: Number.isFinite(c.accent) ? c.accent : 0xffffff,
     skin: Number.isFinite(c.skin) ? c.skin : 0xffcc99,
-    hat: c.hat || 'cap',
+    kit:c.kit||'Classic', hat: c.hat || 'cap',
   };
 }
 
@@ -518,6 +518,21 @@ function buildChassis(ch) {
     b.add(new THREE.CylinderGeometry(fr, fr, K.rearW + 0.08, 24, 1, true, 0.25, 2.35), 'paint', M([sx * K.rearX, K.rearR, K.rearZ], [0, 0, PI / 2]));
     b.add(new THREE.TorusGeometry(fr, 0.022, 6, 24, 2.35), 'accent', M([sx * (K.rearX + sx * (K.rearW / 2 + 0.04)), K.rearR, K.rearZ], [0, -PI / 2, 0.25, 'YXZ']));
   }
+  // Aero kit, diffuser, light signature and brake ducts.
+  for(const s of [-1,1]){
+    const wide=ch.kit==='Rally';
+    b.add(new RoundedBoxGeometry(wide?.5:.38,.25,.47,3,.09),'paint', M([s*.63,.624,-.894],[.1,0,0]));
+    b.add(new RoundedBoxGeometry(.34,.134,.068,3,.045),MAT.chassis,M([s*.632,.65,-1.137]));
+    b.add(new RoundedBoxGeometry(.29,.055,.072,2,.024),stdMat(0xff241c,.24,.22,{emissive:0xff1900,emissiveIntensity:2}),M([s*.63,.656,-1.15]));
+    b.add(new RoundedBoxGeometry(.21,.23,1,3,.06),'paint',M([s*.72,.38,.07]));
+    for(let j=0;j<4;j++)b.add(new RoundedBoxGeometry(.05,.17,.074,1,.015),MAT.chassis,M([s*.81,.408,.17-j*.11],[-.34,0,0]));
+    b.add(new THREE.TorusGeometry(.102,.022,8,28),'accent',M([s*.22,.65,-1.34],[.35,0,0]));
+    if(wide)b.add(new RoundedBoxGeometry(.12,.33,1.54,2,.04),MAT.gunmetal,M([s*.84,.31,.04]));
+    if(ch.kit==='Sprint')b.add(new RoundedBoxGeometry(.072,.46,.61,3,.034),'paint',M([s*.74,.99,-1.06],[.24,0,-s*.32]));
+  }
+  for(let i=-2;i<=2;i++)b.add(new RoundedBoxGeometry(.045,.16,.4,1,.017),MAT.gunmetal,M([i*.15,.24,-1.075],[-.17,0,0]));
+  if(ch.kit==='Sprint')b.add(new RoundedBoxGeometry(1.7,.078,.33,3,.03),'accent',M([0,1.21,-1.14],[.2,0,0]));
+
   // Rear bumper
   b.add(new THREE.CapsuleGeometry(0.065, 0.62, 4, 12), MAT.chassis, M([0, 0.3, -1.13], [0, 0, PI / 2]));
   // Steering column + wheel base
@@ -612,204 +627,37 @@ function buildTorso(ch, st) {
   return b.build();
 }
 
-function addEye(b, dir, R, st, opts = {}) {
-  const pos = dir.clone().multiplyScalar(R * 0.93);
-  const s = opts.scale || 1;
-  b.push(MQ(pos, faceDir(dir, opts.roll || 0), s));
-  b.add(sphere(1, 20, 14), MAT.eyeWhite, M([0, 0, 0], [0, 0, 0], [0.078, 0.1, 0.045]));
-  b.add(sphere(1, 16, 12), stdMat(st.eye, 0.25, 0, null, 'iris'), M([0, -0.008, 0.024], [0, 0, 0], [0.056, 0.07, 0.03]));
-  b.add(sphere(1, 12, 10), MAT.pupil, M([0, -0.01, 0.037], [0, 0, 0], [0.03, 0.042, 0.02]));
-  b.add(sphere(0.016, 8, 6), MAT.shine, M([0.018, 0.022, 0.05]));
-  b.add(sphere(0.008, 6, 4), MAT.shine, M([-0.016, -0.03, 0.05]));
-  if (st.lashes) {
-    const side = opts.side || 1;
-    for (let i = 0; i < 2; i++) {
-      const a = PI / 2 - side * (0.55 + i * 0.4);
-      b.add(new THREE.CapsuleGeometry(0.008, 0.028, 2, 6), MAT.pupil, M([Math.cos(a) * 0.088, Math.sin(a) * 0.108, 0.012], [0, 0, a - PI / 2]));
+function buildHead(ch) {
+  const b=new Builder(), i=charIndex(ch)-1;
+  const visor=stdMat(0x0b1930,.14,.62);
+  b.add(sphere(.418,36,24),'paint',M([0,.31,0],[0,0,0],[1,1,1.065]));
+  b.add(sphere(.41,36,22),visor,M([0,.312,.11],[0,0,0],[1.035,.76,1]));
+  for(const s of [-1,1]){
+    b.add(sphere(.068,14,12),basicMat(0x8afffa),M([s*.14,.322,.487],[0,0,0],[.67,1.55,.6]));
+    b.add(new THREE.TorusGeometry(.412,.027,6,44),'accent',M([s*.095,.31,0],[0,PI/2,0],[1.07,1,1]));
+    b.add(new THREE.CylinderGeometry(.128,.128,.08,20),MAT.gunmetal,M([s*.411,.32,0],[0,0,PI/2]));
+    b.add(new THREE.CylinderGeometry(.091,.091,.09,20),'accent',M([s*.417,.32,0],[0,0,PI/2]));
+    // Animal-inspired helmet fins, round ears or radio aerials.
+    const x=s*.265;
+    if(i%3===0){
+      b.add(new THREE.ConeGeometry(.146,.32,5),'paint',M([x,.708,-.08],[0,0,-s*.24]));
+      b.add(new THREE.ConeGeometry(.092,.207,5),'accent',M([x,.728,-.13],[0,0,-s*.24]));
+    }else if(i%3===1){
+      b.add(sphere(.138),'paint',M([x,.632,-.09],[0,0,0],[1,1,.6]));
+      b.add(sphere(.098),'accent',M([x,.632,-.12],[0,0,0],[1,1,.7]));
+    }else{
+      b.add(new THREE.CapsuleGeometry(.036,.27,4,8),MAT.chrome,M([x,.642,0],[0,0,-s*.41]));
+      b.add(sphere(.085),'accent',M([x*1.21,.78,0]));
     }
+    b.add(new RoundedBoxGeometry(.18,.067,.038,2,.018),MAT.chassis,M([s*.127,.30,-.433],[0,s*-.31,0],1));
+    b.add(new RoundedBoxGeometry(.145,.029,.045,1,.012),basicMat(0x8afffa),M([s*.127,.301,-.441],[0,s*-.31,0],1));
   }
-  b.pop();
-}
-
-// Head (pivot at neck); head centre at (0, 0.28, 0)
-function buildHead(ch, st) {
-  const b = new Builder();
-  const R = K.headR;
-  const skin = stdMat(ch.skin, 0.6, 0, { envMapIntensity: 0.35, emissive: hexShift(ch.skin, 0.5, 1.1), emissiveIntensity: 0.18 }, 'skin');
-  b.push(M([0, 0.28, 0]));
-  b.add(sphere(R, 36, 26), skin);
-  // neck
-  b.add(new THREE.CylinderGeometry(0.1, 0.12, 0.14, 12), skin, M([0, -0.27, 0]));
-
-  const eyeYaw = 0.34, eyePitch = st.snout === 'dino' ? 0.34 : st.snout ? 0.2 : 0.06;
-  addEye(b, dirYP(eyeYaw, eyePitch), R, st, { side: 1, roll: 0.06 });
-  addEye(b, dirYP(-eyeYaw, eyePitch), R, st, { side: -1, roll: -0.06 });
-
-  // brows
-  if (st.brows === 'grumpy' || st.brows === 'dino') {
-    const bm = st.brows === 'dino' ? stdMat(hexShift(ch.skin, 0.6), 0.6) : stdMat(st.hair || 0x222222, 0.7);
-    for (const sx of [-1, 1]) {
-      const d = dirYP(sx * 0.33, eyePitch + 0.24);
-      b.add(new THREE.CapsuleGeometry(0.034, 0.11, 4, 8), bm, MQ(d.clone().multiplyScalar(R * 1.0), faceDir(d, sx * (PI / 2 - 0.35))));
-    }
-  }
-
-  if (st.snout === 'dino') {
-    b.add(sphere(1, 28, 18), skin, M([0, -0.07, 0.2], [0.1, 0, 0], [0.24, 0.17, 0.2]));
-    for (const sx of [-1, 1]) b.add(sphere(0.022, 8, 6), MAT.pupil, M([sx * 0.07, -0.02, 0.385]));
-    // grin
-    b.add(new THREE.TorusGeometry(0.11, 0.016, 6, 20, PI * 0.8), MAT.mouth, M([0, -0.06, 0.345], [0.35, 0, PI + PI * 0.1], [1, 0.55, 1]));
-    b.add(new THREE.ConeGeometry(0.018, 0.04, 6), MAT.white, M([0.055, -0.115, 0.37], [PI - 0.3, 0, 0]));
-    b.add(new THREE.ConeGeometry(0.018, 0.04, 6), MAT.white, M([-0.055, -0.115, 0.37], [PI - 0.3, 0, 0]));
-  } else if (st.snout === 'beak') {
-    b.add(sphere(1, 24, 16), skin, M([0, -0.08, 0.2], [0.15, 0, 0], [0.19, 0.13, 0.17]));
-    b.add(new THREE.TorusGeometry(0.1, 0.014, 6, 18, PI * 0.8), MAT.mouth, M([0, -0.07, 0.3], [0.45, 0, PI + PI * 0.1], [1, 0.6, 1]));
-    for (const sx of [-1, 1]) b.add(sphere(0.016, 8, 6), MAT.pupil, M([sx * 0.05, -0.02, 0.365]));
-  } else {
-    // nose
-    const nr = st.bigNose ? 0.085 : 0.05;
-    const nd = dirYP(0, -0.12);
-    b.add(sphere(nr, 16, 12), stdMat(hexShift(ch.skin, 0.94, 1.2), 0.55), MQ(nd.clone().multiplyScalar(R * 0.98), faceDir(nd), [1, 0.9, 1]));
-    // smile
-    const md = dirYP(0, -0.4);
-    b.add(new THREE.TorusGeometry(0.065, 0.014, 6, 16, PI), st.lips ? stdMat(0xd81b60, 0.4) : MAT.mouth, MQ(md.clone().multiplyScalar(R * 0.96), faceDir(md, PI), [1, 0.8, 1]));
-    // ears
-    for (const sx of [-1, 1]) b.add(sphere(0.07, 12, 10), skin, M([sx * R * 0.95, -0.02, 0.0], [0, 0, 0], [0.55, 1, 0.8]));
-  }
-  // blush
-  for (const sx of [-1, 1]) {
-    const d = dirYP(sx * 0.62, -0.18);
-    b.add(new THREE.CircleGeometry(0.05, 16), MAT.blush, MQ(d.clone().multiplyScalar(R * 1.004), faceDir(d)));
-  }
-  if (st.freckles) {
-    const fm = stdMat(hexShift(ch.skin, 0.72, 1.3), 0.7);
-    for (const [yw, pt] of [[0.5, -0.1], [0.58, -0.05], [0.63, -0.14], [-0.5, -0.1], [-0.58, -0.05], [-0.63, -0.14]]) {
-      const d = dirYP(yw, pt);
-      b.add(new THREE.CircleGeometry(0.012, 8), fm, MQ(d.clone().multiplyScalar(R * 1.004), faceDir(d)));
-    }
-  }
-  // mustache
-  if (st.mustache) {
-    const big = st.mustache === 'big';
-    const mm = stdMat(st.hair || 0x3b2a1a, 0.8);
-    for (const sx of [-1, 1]) {
-      const d = dirYP(sx * (big ? 0.2 : 0.15), -0.25);
-      const p = d.clone().multiplyScalar(R * (big ? 1.0 : 0.99));
-      b.add(sphere(1, 14, 10), mm, MQ(p, faceDir(d, sx * (big ? -0.5 : -0.3)), big ? [0.12, 0.05, 0.05] : [0.075, 0.035, 0.035]));
-      if (big) b.add(sphere(1, 10, 8), mm, MQ(p.clone().add(V3(sx * 0.1, 0.03, -0.02)), faceDir(d, sx * 0.6), [0.06, 0.035, 0.035]));
-    }
-  }
-
-  // hair
-  if (st.hair !== undefined && ch.hat !== 'mushroom') {
-    const hm = stdMat(st.hair, 0.55, 0, { envMapIntensity: 0.6 }, 'hair');
-    // back of head
-    b.add(sphere(R * 1.045, 28, 18, PI * 0.95, PI * 1.1, 0, PI * 0.68), hm);
-    if (ch.hat === 'crown' || ch.hat === 'bow') {
-      // top & fringe
-      b.add(sphere(R * 1.05, 28, 14, 0, TAU, 0, PI * 0.28), hm);
-      for (let i = -2; i <= 2; i++) {
-        const d = dirYP(i * 0.28, 0.62);
-        b.add(sphere(1, 10, 8), hm, MQ(d.clone().multiplyScalar(R * 0.96), faceDir(d, i * 0.2), [0.09, 0.07, 0.06]));
-      }
-    }
-    if (st.longHair) {
-      b.add(sphere(1, 24, 18), hm, M([0, -0.2, -0.16], [0.25, 0, 0], [0.31, 0.36, 0.17]));
-      for (const sx of [-1, 1]) b.add(sphere(1, 16, 12), hm, M([sx * 0.25, -0.18, -0.02], [0, 0, sx * 0.15], [0.09, 0.24, 0.12]));
-      // curled tips
-      b.add(new THREE.TorusGeometry(0.2, 0.06, 10, 24), hm, M([0, -0.48, -0.13], [PI / 2 - 0.3, 0, 0], [1.2, 1, 1]));
-    }
-    if (st.pigtails) {
-      for (const sx of [-1, 1]) {
-        b.add(sphere(0.12, 16, 12), hm, M([sx * 0.33, 0.02, -0.08], [0, 0, 0], [0.9, 1.25, 0.9]));
-        b.add(sphere(0.05, 10, 8), stdMat(st.bowColor || ch.accent, 0.4), M([sx * 0.28, 0.13, -0.06]));
-      }
-    }
-    if (st.tuft) {
-      for (let i = 0; i < 3; i++) b.add(new THREE.ConeGeometry(0.05, 0.14, 8), hm, M([(i - 1) * 0.08, 0.02 - Math.abs(i - 1) * 0.02, -0.3], [-1.9, 0, (i - 1) * 0.4]));
-    }
-    if (ch.hat === 'cap') {
-      // sideburns
-      for (const sx of [-1, 1]) b.add(sphere(1, 10, 8), hm, M([sx * 0.27, 0.02, 0.06], [0, 0, 0], [0.05, 0.1, 0.07]));
-    }
-  }
-
-  // ------------------------------------------------ hats
-  const hat = ch.hat;
-  if (hat === 'cap') {
-    b.add(sphere(R * 1.07, 32, 16, 0, TAU, 0, PI * 0.5), 'paint', M([0, 0.035, -0.01], [-0.12, 0, 0], [1, 0.9, 1.02]));
-    b.add(new THREE.TorusGeometry(R * 1.05, 0.02, 6, 32), 'paint', M([0, 0.035, -0.01], [PI / 2 - 0.12, 0, 0]));
-    // brim
-    const brim = new THREE.CylinderGeometry(0.22, 0.22, 0.03, 28, 1, false, -PI / 2, PI);
-    b.add(brim, 'paint', M([0, 0.07, 0.22], [0.14, 0, 0], [1.08, 1, 1.3]));
-    b.add(sphere(0.035, 10, 8), 'paint', M([0, R * 0.99, -0.03]));
-  } else if (hat === 'crown') {
-    const gold = MAT.gold;
-    b.add(new THREE.CylinderGeometry(0.17, 0.15, 0.1, 24, 1, true), gold, M([0, 0.32, -0.02], [-0.12, 0, 0]));
-    b.add(new THREE.CylinderGeometry(0.15, 0.15, 0.02, 24), gold, M([0, 0.28, -0.02], [-0.12, 0, 0]));
-    b.push(M([0, 0.32, -0.02], [-0.12, 0, 0]));
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * TAU;
-      b.add(new THREE.ConeGeometry(0.035, 0.1, 8), gold, M([Math.sin(a) * 0.16, 0.1, Math.cos(a) * 0.16]));
-      b.add(sphere(0.022, 8, 6), gold, M([Math.sin(a) * 0.16, 0.16, Math.cos(a) * 0.16]));
-    }
-    b.add(sphere(0.035, 12, 8), stdMat(0xe91e63, 0.1, 0.2, { emissive: 0x880033, emissiveIntensity: 0.5 }, 'gem'), M([0, 0.0, 0.168], [0, 0, 0], [1, 1, 0.6]));
-    b.add(sphere(0.025, 12, 8), stdMat(0x29b6f6, 0.1, 0.2, { emissive: 0x004466, emissiveIntensity: 0.5 }, 'gem'), M([0.11, 0.0, 0.125], [0, 0.7, 0], [1, 1, 0.6]));
-    b.add(sphere(0.025, 12, 8), stdMat(0x29b6f6, 0.1, 0.2, { emissive: 0x004466, emissiveIntensity: 0.5 }, 'gem'), M([-0.11, 0.0, 0.125], [0, -0.7, 0], [1, 1, 0.6]));
-    b.pop();
-  } else if (hat === 'mushroom') {
-    const capM = glossMat(0xffffff, 'mushcap');
-    const cy = 0.15, cr = 0.5, sy = 0.74;
-    b.add(sphere(cr, 40, 20, 0, TAU, 0, PI * 0.56), capM, M([0, cy, 0], [0, 0, 0], [1, sy, 1]));
-    b.add(new THREE.CircleGeometry(cr * Math.sin(PI * 0.56) * 0.99, 32), MAT.cream, M([0, cy + cr * sy * Math.cos(PI * 0.56) + 0.004, 0], [PI / 2, 0, 0]));
-    const spot = glossMat(ch.color, 'spot');
-    const spots = [[0, 0], [0.9, 0.3], [0.9, 0.3 + TAU / 5], [0.9, 0.3 + 2 * TAU / 5], [0.9, 0.3 + 3 * TAU / 5], [0.9, 0.3 + 4 * TAU / 5], [1.45, 0.3 + TAU / 10], [1.45, 0.3 + TAU / 10 + PI]];
-    for (const [th, ph] of spots) {
-      const x = cr * Math.sin(th) * Math.cos(ph), y = cr * sy * Math.cos(th), z = cr * Math.sin(th) * Math.sin(ph);
-      const n = V3(x / (cr * cr), y / (cr * sy * cr * sy), z / (cr * cr)).normalize();
-      const size = th === 0 ? 0.15 : th > 1.2 ? 0.1 : 0.13;
-      b.add(sphere(1, 16, 10), spot, MQ(V3(x, y + cy, z), faceDir(n), [size, size, 0.03]));
-    }
-  } else if (hat === 'horns') {
-    for (const sx of [-1, 1]) {
-      const hd = V3(sx * 0.6, 0.75, -0.1).normalize();
-      b.add(new THREE.ConeGeometry(0.07, 0.24, 14), MAT.ivory, MQ(hd.clone().multiplyScalar(R * 0.95 + 0.1), qFromTo(Y_UP, V3(sx * 0.55, 1, -0.2))));
-    }
-    const spikeMat = glossMat(ch.accent, 'spike');
-    for (let i = 0; i < 4; i++) {
-      const th = 0.25 + i * 0.42;
-      const d = V3(0, Math.cos(th), -Math.sin(th));
-      b.add(new THREE.ConeGeometry(0.075 - i * 0.006, 0.2, 10), spikeMat, MQ(d.clone().multiplyScalar(R * 0.95), qFromTo(Y_UP, d)));
-    }
-  } else if (hat === 'shell') {
-    const helm = cached(`helm:${ch.color}`, () => new THREE.MeshPhysicalMaterial({ color: ch.color, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.08, envMap: envMap(), envMapIntensity: 0.9 }));
-    b.add(sphere(R * 1.09, 32, 16, 0, TAU, 0, PI * 0.46), helm, M([0, 0.03, -0.02], [-0.18, 0, 0]));
-    b.add(new THREE.TorusGeometry(R * 1.07, 0.03, 8, 32), stdMat(ch.accent, 0.5), M([0, 0.07, -0.01], [PI / 2 - 0.18, 0, 0]));
-    // goggles on helmet
-    for (const sx of [-1, 1]) {
-      const d = dirYP(sx * 0.3, 0.7);
-      b.add(new THREE.TorusGeometry(0.055, 0.018, 8, 16), MAT.chrome, MQ(d.clone().multiplyScalar(R * 1.1), faceDir(d)));
-      b.add(new THREE.CircleGeometry(0.05, 16), stdMat(0x80deea, 0.05, 0.3, { emissive: 0x114455, emissiveIntensity: 0.4 }, 'goggle'), MQ(d.clone().multiplyScalar(R * 1.11), faceDir(d)));
-    }
-    b.add(new THREE.CylinderGeometry(0.02, 0.02, 0.1, 6), MAT.chassis, M([0, R * 1.02, -0.05], [0, 0, PI / 2]));
-  } else if (hat === 'bow') {
-    const bowM = glossMat(st.bowColor || ch.accent, 'bow');
-    b.push(M([0, 0.26, -0.1], [-0.5, 0, 0]));
-    for (const sx of [-1, 1]) {
-      b.add(sphere(1, 20, 14), bowM, M([sx * 0.13, 0.02, 0], [0, 0, sx * 0.4], [0.14, 0.1, 0.06]));
-      b.add(sphere(0.022, 8, 6), MAT.white, M([sx * 0.15, 0.04, 0.055]));
-      b.add(sphere(0.018, 8, 6), MAT.white, M([sx * 0.09, -0.01, 0.055]));
-    }
-    b.add(sphere(0.055, 14, 10), bowM, M([0, 0, 0.01]));
-    b.pop();
-  }
-  b.pop();
   return b.build();
 }
 
-const _kartTpl = new Map();
+const _kartTpl=new Map();
 function kartTemplate(ch) {
-  const key = `${ch.id}:${ch.color}:${ch.accent}:${ch.skin}:${ch.hat}`;
+  const key = `${ch.kit}:${ch.id}:${ch.color}:${ch.accent}:${ch.skin}:${ch.hat}`;
   let t = _kartTpl.get(key);
   if (t) return t;
   const st = styleFor(ch);
@@ -846,12 +694,12 @@ export function createKartModel(character) {
 
   // per-kart materials (so star mode emissive does not leak to other karts)
   const paint = new THREE.MeshPhysicalMaterial({
-    color: ch.color, roughness: 0.32, metalness: 0.12, clearcoat: 1, clearcoatRoughness: 0.06,
-    envMap: envMap(), envMapIntensity: 0.55, emissive: 0x000000, side: THREE.DoubleSide,
+    color: ch.color, roughness: 0.21, metalness: 0.36, clearcoat: 1, clearcoatRoughness: 0.06,
+    envMapIntensity: 1.12, emissive: 0x000000, side: THREE.DoubleSide,
   });
   const accent = new THREE.MeshPhysicalMaterial({
     color: ch.accent, roughness: 0.35, metalness: 0.1, clearcoat: 0.8, clearcoatRoughness: 0.1,
-    envMap: envMap(), envMapIntensity: 0.55, emissive: 0x000000,
+    envMapIntensity: 1.12, emissive: 0x000000,
   });
   const slots = { paint, accent };
   const ownMats = [paint, accent];
@@ -860,6 +708,9 @@ export function createKartModel(character) {
   root.name = `kartModel-${ch.id}`;
   const visual = new THREE.Group();   // shrink scale lives here? (root is scaled by setShrunk)
   root.add(visual);
+  const ao=cachedTex('contact', (ctx,w,h)=>{const g=ctx.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);g.addColorStop(0,'#080918ed');g.addColorStop(.52,'#061329ab');g.addColorStop(1,'#080b2100');ctx.fillStyle=g;ctx.fillRect(0,0,w,h)});
+  const contact=new THREE.Mesh(cachedGeo('contact',()=>new THREE.PlaneGeometry(2.85,3.8).rotateX(-PI/2)),new THREE.MeshBasicMaterial({map:ao,transparent:true,depthWrite:false}));
+  contact.position.y=.045;ownMats.push(contact.material);root.add(contact);
   const body = new THREE.Group();     // suspended body (bob / roll / pitch)
   visual.add(body);
 
@@ -1002,7 +853,7 @@ export function createKartModel(character) {
       const steer = clamp(fin(o.steer, 0), -1, 1);
       const drifting = !!o.drifting;
       const driftDir = fin(o.driftDir, 0) >= 0 ? 1 : -1;
-      const airborne = !!o.airborne;
+      const airborne = !!o.airborne;contact.visible=!airborne&&!o.spin;
       const spin = clamp(fin(o.spin, 0), 0, 1);
       const time = fin(o.time, S.time + dt);
       S.time = time;
@@ -1071,6 +922,7 @@ export function createKartModel(character) {
       S.headRoll = damp(S.headRoll, S.steer * 0.1 + (drifting ? driftDir * 0.1 : 0), 8, dt);
       head.rotation.set(-0.04 + (airborne ? -0.1 : 0) + (o.boosting ? -0.06 : 0), S.headYaw, S.headRoll, 'YXZ');
 
+      if(o.finish){const win=o.finish<=3;head.rotation.x+=win?-.16:.48;driver.position.y=K.hip.y+(win?Math.abs(Math.sin(time*6))*.25:-.09);driver.rotation.z+=win?Math.sin(time*6)*.21:0;}
       // steering wheel
       steerSpin.rotation.z = S.steer * 1.0;
       updateArms();
@@ -1110,7 +962,7 @@ export function createKartModel(character) {
     ownMats.length = 0;
   }
 
-  root.traverse((o) => { if (o.isMesh) { o.castShadow = true; } });
+  root.traverse((o) => { if (o.isMesh && o!==contact) { o.castShadow = true; } });
   // decals are thin; no need to cast
   hoodDecal.castShadow = false; nameDecal.castShadow = false;
 
@@ -1450,115 +1302,21 @@ export function createCharacterPortrait(character) {
   return url;
 }
 
-function drawPortrait(g, ch, st) {
-  const col = css(ch.color), acc = css(ch.accent), skin = css(ch.skin);
-  const dark = cssShift(ch.color, 0.55), light = cssShift(ch.color, 1.0, 1.0, 0.28);
-  const outline = 'rgba(20,16,30,0.85)';
-  const OL = 2.6;
-  // background
-  g.save();
-  roundRectPath(g, 2, 2, 124, 124, 26);
-  g.clip();
-  const bg = g.createRadialGradient(64, 44, 6, 64, 64, 96);
-  bg.addColorStop(0, light); bg.addColorStop(0.55, col); bg.addColorStop(1, dark);
-  g.fillStyle = bg; g.fillRect(0, 0, 128, 128);
-  // sunburst
-  g.globalAlpha = 0.12; g.fillStyle = '#ffffff';
-  for (let i = 0; i < 12; i++) {
-    const a0 = (i / 12) * TAU, a1 = a0 + TAU / 24;
-    g.beginPath(); g.moveTo(64, 60); g.lineTo(64 + Math.cos(a0) * 140, 60 + Math.sin(a0) * 140); g.lineTo(64 + Math.cos(a1) * 140, 60 + Math.sin(a1) * 140); g.closePath(); g.fill();
+function drawPortrait(g,ch){
+  const i=charIndex(ch)-1,c=css(ch.color),a=css(ch.accent);
+  const oval=(x,y,w,h,col,b=0)=>{g.beginPath();g.ellipse(x,y,w,h,0,0,TAU);g.fillStyle=col;g.fill();if(b){g.strokeStyle='#101b33';g.lineWidth=b;g.stroke()}};
+  const grad=g.createLinearGradient(0,0,128,128);grad.addColorStop(0,cssShift(ch.color,1.25));grad.addColorStop(1,'#142641');g.fillStyle=grad;g.fillRect(0,0,128,128);
+  for(let n=0;n<12;n++){g.fillStyle='#ffffff18';g.fillRect(n*14,0,5,128)}
+  oval(64,132,46,29,c,5);
+  for(const s of [-1,1]){
+    const x=64+s*31;
+    if(i%3===0){g.beginPath();g.moveTo(x-16,47);g.lineTo(x+s*10,8);g.lineTo(x+16,47);g.closePath();g.fillStyle=a;g.fill();g.stroke()}
+    else if(i%3===1){oval(x,31,16,16,c,4);oval(x,31,10,10,a)}
+    else{oval(x,28,4,16,a,3);oval(x,15,10,10,a,3)}
+    oval(64+s*44,71,10,15,a,4)
   }
-  g.globalAlpha = 1;
-
-  const shape = (fill, draw, lw = OL) => { g.beginPath(); draw(); g.fillStyle = fill; g.fill(); g.lineWidth = lw; g.strokeStyle = outline; g.stroke(); };
-  const ell = (x, y, rx, ry, rot = 0) => g.ellipse(x, y, rx, ry, rot, 0, TAU);
-  const hair = st.hair !== undefined ? css(st.hair) : null;
-  const cx = 64, cy = 70, R = 31;
-
-  // shoulders / body
-  shape(col, () => ell(64, 134, 44, 34));
-  shape(acc, () => ell(64, 104, 13, 6));
-  // shell on back
-  if (ch.hat === 'shell') { shape(col, () => ell(64, 118, 52, 24)); shape(acc, () => ell(64, 106, 46, 7)); }
-  // hair behind
-  if (hair && st.longHair) shape(hair, () => { g.moveTo(30, 66); g.quadraticCurveTo(26, 118, 44, 116); g.lineTo(84, 116); g.quadraticCurveTo(102, 118, 98, 66); g.closePath(); });
-  if (hair && st.pigtails) { shape(hair, () => ell(30, 80, 11, 16, 0.3)); shape(hair, () => ell(98, 80, 11, 16, -0.3)); }
-  // horns
-  if (ch.hat === 'horns') {
-    for (const sx of [-1, 1]) shape('#fff3d6', () => { g.moveTo(cx + sx * 16, cy - 24); g.quadraticCurveTo(cx + sx * 30, cy - 40, cx + sx * 26, cy - 50); g.quadraticCurveTo(cx + sx * 20, cy - 36, cx + sx * 6, cy - 28); g.closePath(); });
-    for (let i = 0; i < 3; i++) shape(acc, () => { const x = cx - 10 + i * 10; g.moveTo(x - 6, cy - 28); g.lineTo(x, cy - 42 + Math.abs(i - 1) * 4); g.lineTo(x + 6, cy - 28); g.closePath(); });
-  }
-  // ears
-  if (!st.snout) { shape(skin, () => ell(cx - R + 1, cy + 2, 6, 9)); shape(skin, () => ell(cx + R - 1, cy + 2, 6, 9)); }
-  // head
-  shape(skin, () => ell(cx, cy, R, R * 0.97));
-  // snouts
-  if (st.snout === 'dino') shape(skin, () => ell(cx, cy + 14, 24, 14));
-  if (st.snout === 'beak') shape(skin, () => ell(cx, cy + 14, 18, 11));
-  // eyes
-  const ey = st.snout ? cy - 6 : cy - 2;
-  for (const sx of [-1, 1]) {
-    const ex = cx + sx * 11;
-    shape('#ffffff', () => ell(ex, ey, 7.5, 10), 2);
-    g.beginPath(); ell(ex + sx * 0.5, ey + 1.5, 5.2, 7); g.fillStyle = css(st.eye); g.fill();
-    g.beginPath(); ell(ex + sx * 0.5, ey + 2, 2.8, 4.2); g.fillStyle = '#0d0d12'; g.fill();
-    g.beginPath(); ell(ex + 2, ey - 3, 2, 2.4); g.fillStyle = '#ffffff'; g.fill();
-    if (st.lashes) { g.strokeStyle = outline; g.lineWidth = 2; for (let i = 0; i < 3; i++) { const a = -PI / 2 + sx * (0.5 + i * 0.35); g.beginPath(); g.moveTo(ex + Math.cos(a) * 8, ey + Math.sin(a) * 10); g.lineTo(ex + Math.cos(a) * 12, ey + Math.sin(a) * 14); g.stroke(); } }
-  }
-  if (st.brows) { g.strokeStyle = st.brows === 'dino' ? cssShift(ch.skin, 0.55) : (hair || '#222'); g.lineWidth = 4.5; g.lineCap = 'round'; for (const sx of [-1, 1]) { g.beginPath(); g.moveTo(cx + sx * 5, ey - 10); g.lineTo(cx + sx * 18, ey - 15); g.stroke(); } }
-  // blush
-  g.fillStyle = 'rgba(255,120,140,0.45)';
-  for (const sx of [-1, 1]) { g.beginPath(); ell(cx + sx * 20, cy + 10, 5.5, 3.5); g.fill(); }
-  if (st.freckles) { g.fillStyle = cssShift(ch.skin, 0.7, 1.3); for (const [x, y] of [[-20, 6], [-16, 9], [-23, 10], [20, 6], [16, 9], [23, 10]]) { g.beginPath(); g.arc(cx + x, cy + y, 1.2, 0, TAU); g.fill(); } }
-  // nose + mouth
-  if (st.snout === 'dino') {
-    g.fillStyle = '#1a1a1a'; for (const sx of [-1, 1]) { g.beginPath(); ell(cx + sx * 7, cy + 9, 2, 1.5); g.fill(); }
-    g.strokeStyle = '#6d1b2b'; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy + 12, 14, 0.25 * PI, 0.75 * PI); g.stroke();
-    g.fillStyle = '#fff'; for (const sx of [-1, 1]) { g.beginPath(); g.moveTo(cx + sx * 7, cy + 24); g.lineTo(cx + sx * 9, cy + 28); g.lineTo(cx + sx * 5, cy + 25); g.fill(); }
-  } else if (st.snout === 'beak') {
-    g.strokeStyle = '#6d1b2b'; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy + 12, 10, 0.25 * PI, 0.75 * PI); g.stroke();
-  } else {
-    shape(cssShift(ch.skin, 0.93, 1.2), () => ell(cx, cy + 7, st.bigNose ? 8 : 5, st.bigNose ? 7 : 4.5), 2);
-    g.strokeStyle = st.lips ? '#d81b60' : '#6d1b2b'; g.lineWidth = 3; g.lineCap = 'round';
-    g.beginPath(); g.arc(cx, cy + 12, 8, 0.2 * PI, 0.8 * PI); g.stroke();
-  }
-  if (st.mustache) {
-    const big = st.mustache === 'big';
-    for (const sx of [-1, 1]) shape(hair || '#3b2a1a', () => ell(cx + sx * (big ? 9 : 6), cy + 12, big ? 11 : 7, big ? 5 : 3.5, sx * -0.3), 2);
-  }
-  // hats
-  const hat = ch.hat;
-  if (hat === 'cap') {
-    if (hair) shape(hair, () => { ell(cx - 24, cy - 6, 6, 9); }, 2);
-    if (hair) shape(hair, () => { ell(cx + 24, cy - 6, 6, 9); }, 2);
-    if (st.tuft && hair) shape(hair, () => { g.moveTo(cx + 22, cy - 18); g.lineTo(cx + 36, cy - 26); g.lineTo(cx + 28, cy - 12); g.closePath(); });
-    shape(col, () => { g.moveTo(cx - R - 1, cy - 16); g.bezierCurveTo(cx - R, cy - 56, cx + R, cy - 56, cx + R + 1, cy - 16); g.closePath(); });
-    shape(dark, () => ell(cx + 4, cy - 16, 36, 6));
-    shape('#ffffff', () => g.arc(cx, cy - 33, 9, 0, TAU), 2);
-    g.fillStyle = col; g.font = '900 13px "Arial Black", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(ch.name.charAt(0).toUpperCase(), cx, cy - 32);
-  } else if (hat === 'crown') {
-    shape(hair || '#ffd54f', () => { g.moveTo(cx - R, cy - 2); g.bezierCurveTo(cx - R - 2, cy - 44, cx + R + 2, cy - 44, cx + R, cy - 2); g.quadraticCurveTo(cx + 14, cy - 22, cx, cy - 18); g.quadraticCurveTo(cx - 14, cy - 22, cx - R, cy - 2); g.closePath(); });
-    shape('#ffc630', () => { g.moveTo(cx - 20, cy - 30); g.lineTo(cx - 22, cy - 50); g.lineTo(cx - 11, cy - 40); g.lineTo(cx, cy - 54); g.lineTo(cx + 11, cy - 40); g.lineTo(cx + 22, cy - 50); g.lineTo(cx + 20, cy - 30); g.closePath(); });
-    shape('#e91e63', () => g.arc(cx, cy - 36, 3.5, 0, TAU), 1.5);
-    shape('#29b6f6', () => g.arc(cx - 13, cy - 35, 2.5, 0, TAU), 1.5);
-    shape('#29b6f6', () => g.arc(cx + 13, cy - 35, 2.5, 0, TAU), 1.5);
-  } else if (hat === 'mushroom') {
-    shape('#ffffff', () => { g.moveTo(cx - 52, cy - 16); g.bezierCurveTo(cx - 54, cy - 74, cx + 54, cy - 74, cx + 52, cy - 16); g.quadraticCurveTo(cx, cy - 8, cx - 52, cy - 16); g.closePath(); });
-    for (const [x, y, r] of [[0, -44, 11], [-32, -31, 9], [32, -31, 9], [-16, -54, 5], [17, -54, 5]]) { g.beginPath(); g.arc(cx + x, cy + y, r, 0, TAU); g.fillStyle = col; g.fill(); }
-  } else if (hat === 'shell') {
-    shape(col, () => { g.moveTo(cx - R - 3, cy - 8); g.bezierCurveTo(cx - R - 2, cy - 52, cx + R + 2, cy - 52, cx + R + 3, cy - 8); g.closePath(); });
-    shape(acc, () => { g.rect(cx - R - 4, cy - 12, 2 * R + 8, 6); }, 2);
-    for (const sx of [-1, 1]) { shape('#cfd8dc', () => g.arc(cx + sx * 10, cy - 26, 7, 0, TAU), 2); g.beginPath(); g.arc(cx + sx * 10, cy - 26, 4.5, 0, TAU); g.fillStyle = '#80deea'; g.fill(); }
-  } else if (hat === 'bow') {
-    shape(hair || '#6d4028', () => { g.moveTo(cx - R, cy); g.bezierCurveTo(cx - R - 2, cy - 44, cx + R + 2, cy - 44, cx + R, cy); g.quadraticCurveTo(cx + 10, cy - 24, cx - 4, cy - 20); g.quadraticCurveTo(cx - 20, cy - 20, cx - R, cy); g.closePath(); });
-    const bc = css(st.bowColor || ch.accent);
-    shape(bc, () => ell(cx + 6, cy - 40, 13, 9, -0.4));
-    shape(bc, () => ell(cx + 30, cy - 36, 13, 9, 0.4));
-    shape(bc, () => g.arc(cx + 18, cy - 38, 5, 0, TAU));
-  }
-  g.restore();
-  // frame
-  roundRectPath(g, 3, 3, 122, 122, 25);
-  g.lineWidth = 4; g.strokeStyle = 'rgba(255,255,255,0.85)'; g.stroke();
+  oval(64,68,48,47,c,5);g.fillStyle=a;g.fillRect(51,24,9,24);g.fillRect(68,24,9,24);
+  oval(64,74,44,32,'#0a162a',3);oval(64,68,40,24,'#18345a');
+  for(const s of [-1,1])oval(64+s*17,73,6,13,'#89ffff');
+  oval(47,54,14,3,'#ffffff88');
 }

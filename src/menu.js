@@ -83,14 +83,15 @@ export class Menu {
     const first = words.shift();
     t.innerHTML = `
       <div class="title-vignette"></div>
+      <div class="mark"><b></b>BLESSFINITY</div>
       <div class="logo">
         <div class="logo-line l1" data-text="${first}">${first}</div>
         <div class="logo-line l2" data-text="${words.join(' ')}">${words.join(' ')}</div>
         <div class="logo-swoosh"></div>
       </div>
-      <div class="press-start">PRESS ENTER / CLICK TO START</div>
+      <div class="press-start">PLAY &nbsp; › &nbsp; ENTER</div>
       <div class="title-foot">
-        <span>© Turbo Kart Rally · original procedural game</span>
+        <span>Teluk Surya   /   Indonesia</span>
         <span class="kc">M</span> mute
       </div>`;
     t.addEventListener('click', () => { if (this.screen === 'title') this._toSelect(); });
@@ -102,6 +103,11 @@ export class Menu {
       <div class="sel-header"><div class="sel-title">CHOOSE YOUR RACER</div><div class="sel-back">ESC · BACK</div></div>
       <div class="sel-body">
         <div class="sel-grid"></div>
+<div class="race-config"><strong>Race setup</strong>
+<label>Mode<select id="mode"><option>Manual</option><option>Autopilot</option><option>Endless</option><option>TikTok Interactive</option></select></label>
+<label>Garage<select id="kit"><option>Classic</option><option>Sprint</option><option>Rally</option></select></label>
+<label>Track<select id="track"><option>Teluk Surya</option></select></label>
+<small>INDONESIA &nbsp; / &nbsp; 2.1 KM</small><p id="modeHint"></p></div>
         <div class="sel-side">
           <div class="preview">
             <div class="pv-portrait"><img alt=""><span class="pv-initial"></span></div>
@@ -119,7 +125,10 @@ export class Menu {
         </div>
       </div>
       <div class="controls-help">${CONTROLS_HTML}</div>`;
-    const grid = s.querySelector('.sel-grid');
+    this.mode=s.querySelector('#mode');this.kit=s.querySelector('#kit');
+this.mode.onchange=()=>{this._refreshOpts();s.querySelector('#modeHint').textContent=({Manual:'Drive with WASD or a gamepad.',Autopilot:'AI drives and uses items for you.',Endless:'Unlimited laps. Press B for autopilot.','TikTok Interactive':'Autopilot on. Connect Blessfinity in the studio.'})[this.mode.value]};
+this.kit.onchange=()=>this._refreshPreview();
+const grid = s.querySelector('.sel-grid');
     this.cards = CHARACTERS.map((ch, i) => {
       const card = el('div', 'card', grid);
       card.style.setProperty('--kc', hex(ch.color));
@@ -155,7 +164,7 @@ export class Menu {
     });
     s.querySelector('.sel-back').addEventListener('click', () => this._toTitle());
     this._refreshPreview();
-    this._refreshOpts();
+    this.mode.onchange();
   }
 
   _buildPause() {
@@ -198,7 +207,7 @@ export class Menu {
   }
   hideAll() { this.screen = null; this._showOnly(null); }
   get settings() {
-    return { characterIndex: this.charIndex, difficulty: DIFFS[this.diffIndex], laps: LAPS[this.lapsIndex] };
+    return { format:this.mode.value,kit:this.kit.value, characterIndex: this.charIndex, difficulty: DIFFS[this.diffIndex], laps: LAPS[this.lapsIndex] };
   }
 
   _toSelect() { bus.emit('ui:confirm'); this.showSelect(); this.h.onScreen && this.h.onScreen('select'); }
@@ -228,14 +237,14 @@ export class Menu {
     this.pv.portrait.style.setProperty('--kc', hex(ch.color));
     this.pv.name.textContent = ch.name.toUpperCase();
     this.pv.swatch.style.background = `linear-gradient(135deg, ${hex(ch.color)} 60%, ${hex(ch.accent)} 60%)`;
-    this.pv.kartLbl.textContent = `${ch.hat.toUpperCase()} · KART`;
+    this.pv.kartLbl.textContent = this.kit.value.toUpperCase()+'  /  '+`${ch.hat.toUpperCase()} · KART`;
     this.pv.stats.innerHTML = STAT_KEYS.map(([k, l]) => `<div class="st big"><span>${l}</span>${statBar(ch.stats[k])}</div>`).join('');
     this.pv.portrait.classList.remove('pop'); void this.pv.portrait.offsetWidth; this.pv.portrait.classList.add('pop');
   }
   _refreshOpts() {
     if (!this.optEls) return;
     this.optEls[0].querySelector('.opt-val').textContent = DIFF_LABEL[DIFFS[this.diffIndex]];
-    this.optEls[1].querySelector('.opt-val').textContent = `${LAPS[this.lapsIndex]} LAP${LAPS[this.lapsIndex] > 1 ? 'S' : ''}`;
+    this.optEls[1].querySelector('.opt-val').textContent = this.mode.value==='Endless'?'∞ LAPS': `${LAPS[this.lapsIndex]} LAP${LAPS[this.lapsIndex] > 1 ? 'S' : ''}`;
   }
   _refreshFocus() {
     this.cards.forEach((c, j) => c.card.classList.toggle('focus', this.zone === 'grid' && j === this.charIndex));

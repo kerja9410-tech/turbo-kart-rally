@@ -1,3 +1,4 @@
+import { island } from './island.js';
 // Environment (Agent 1 — World): sky, lights, fog, terrain, water, mountains, clouds,
 // vegetation, grandstands + crowd, waving flags, lighthouse, boats.
 import * as THREE from 'three';
@@ -52,11 +53,11 @@ export function createEnvironment(scene, renderer, root, L) {
   const uniforms = { uTime: { value: 0 } };
   const WATER = L.waterLevel;
 
-  const SUN_DIR = new THREE.Vector3(0.32, 0.78, -0.54).normalize();
+  const SUN_DIR = new THREE.Vector3(-.64, .76, .4).normalize();
   const COL = {
-    top: new THREE.Color(0x2f7fe0),
-    horizon: new THREE.Color(0xcfe8fb),
-    bottom: new THREE.Color(0x9cc9ea),
+    top: new THREE.Color(0x0762ca),
+    horizon: new THREE.Color(0xffebce),
+    bottom: new THREE.Color(0x83cfed),
     sun: new THREE.Color(0xfff2cf),
   };
 
@@ -67,7 +68,7 @@ export function createEnvironment(scene, renderer, root, L) {
   // ------------------------------------------------------------------ sky dome
   const skyMat = keep(new THREE.ShaderMaterial({
     uniforms: {
-      uTop: { value: COL.top }, uHorizon: { value: COL.horizon }, uBottom: { value: COL.bottom },
+      uStorm: {value:0}, uClock: {value:0}, uTop: { value: COL.top }, uHorizon: { value: COL.horizon }, uBottom: { value: COL.bottom },
       uSunDir: { value: SUN_DIR }, uSunColor: { value: COL.sun },
     },
     vertexShader: /* glsl */`
@@ -78,15 +79,22 @@ export function createEnvironment(scene, renderer, root, L) {
         gl_Position = vec4(p.xy, p.w * 0.99999, p.w);
       }`,
     fragmentShader: /* glsl */`
-      uniform vec3 uTop; uniform vec3 uHorizon; uniform vec3 uBottom; uniform vec3 uSunDir; uniform vec3 uSunColor;
+      uniform float uStorm,uClock; uniform vec3 uTop; uniform vec3 uHorizon; uniform vec3 uBottom; uniform vec3 uSunDir; uniform vec3 uSunColor;
       varying vec3 vDir;
       void main() {
         vec3 d = normalize(vDir);
         float y = d.y;
-        vec3 col = y > 0.0 ? mix(uHorizon, uTop, pow(smoothstep(0.0, 0.55, y), 0.75)) : mix(uHorizon, uBottom, smoothstep(0.0, -0.15, y));
+        vec3 col = y > 0.0 ? mix(uHorizon, uTop, pow(smoothstep(0.0, 0.44, y), 0.62)) : mix(uHorizon, uBottom, smoothstep(0.0, -0.15, y));
         float sd = max(dot(d, uSunDir), 0.0);
         col += uSunColor * (smoothstep(0.9993, 0.9996, sd) * 4.0 + pow(sd, 60.0) * 0.45 + pow(sd, 6.0) * 0.12);
-        gl_FragColor = vec4(col, 1.0);
+        vec2 q=d.xz/max(d.y,.06)*1.45 + vec2(uClock*.015,0.);
+float noise=0.; float amp=.5;
+for(int i=0;i<5;i++){vec2 u=floor(q),f=fract(q);f=f*f*(3.-2.*f);
+vec4 n=fract(sin(dot(u,vec2(17.,89.))+vec4(0.,17.,89.,106.))*7331.5);
+noise+=mix(mix(n.x,n.y,f.x),mix(n.z,n.w,f.x),f.y)*amp;q=q*2.14+3.7;amp*=.5;}
+col=mix(col,vec3(1.15,1.08,1.),smoothstep(.49,.74,noise)*smoothstep(.01,.23,y));
+col=mix(col,vec3(.029,.039,.095)*(noise+.24),uStorm);
+gl_FragColor = vec4(col, 1.0);
         #include <colorspace_fragment>
       }`,
     side: THREE.BackSide, depthWrite: false, depthTest: false, toneMapped: false, fog: false,
@@ -118,12 +126,12 @@ export function createEnvironment(scene, renderer, root, L) {
     }
   } catch (e) { envRT = null; }
   scene.background = COL.horizon.clone();
-  scene.fog = new THREE.Fog(COL.horizon.clone(), 380, 1550);
+  scene.fog = new THREE.Fog(COL.horizon.clone(), 185, 980);
 
   // ------------------------------------------------------------------ lights
-  const hemi = new THREE.HemisphereLight(0xcfe8ff, 0x7aa05a, 1.25);
+  const hemi = new THREE.HemisphereLight(0xd0ecff, 0xcb854b, 1.03);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xfff0d8, 2.8);
+  const sun = new THREE.DirectionalLight(0xffdfae, 3.15);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   const SH = 75;
@@ -152,6 +160,7 @@ export function createEnvironment(scene, renderer, root, L) {
     const hillMask = smoothstep(0.58, 0.8, r) * (1 - smoothstep(0.86, 0.95, r)) * (0.45 + 0.55 * Math.max(0, Math.sin(ang * 3 + 1.3)));
     h += hillMask * (14 + 34 * fbm(x * 0.012 + 3, z * 0.012 - 7));
     h = lerp(h, -16, smoothstep(0.9, 1.06, r));
+    h=lerp(h,-5,1-smoothstep(7,20,Math.abs(z-L.lake.z-8*Math.sin(x*.04))+(x<L.lake.x+60?100:0)));
     const dl = Math.hypot(x - L.lake.x, z - L.lake.z);
     h = lerp(h, -9 - 3 * fbm(x * 0.03, z * 0.03), 1 - smoothstep(L.lake.r * 0.72, L.lake.r + 14, dl));
     return h;
@@ -192,7 +201,7 @@ export function createEnvironment(scene, renderer, root, L) {
   {
     const c = new THREE.Color();
     const sandWet = new THREE.Color(0xcdb277), sand = new THREE.Color(0xf1dca0);
-    const g1 = new THREE.Color(0x58ad37), g2 = new THREE.Color(0x8fd352), g3 = new THREE.Color(0x3f8a2e);
+    const g1 = new THREE.Color(0x489c42), g2 = new THREE.Color(0xa0d53d), g3 = new THREE.Color(0x247d47);
     const rock = new THREE.Color(0x9c9588), under = new THREE.Color(0x8fae8f);
     const nrm = tGeo.attributes.normal;
     for (let k = 0; k < tPos.count; k++) {
@@ -327,13 +336,13 @@ export function createEnvironment(scene, renderer, root, L) {
     const rnd = mulberry(99);
     const geos = [];
     const haze = COL.horizon.clone();
-    const grass = new THREE.Color(0x4f8f45), rockC = new THREE.Color(0x8b8f9c), snow = new THREE.Color(0xf6f9ff);
+    const grass = new THREE.Color(0x18755f), rockC = new THREE.Color(0x376880), snow = new THREE.Color(0x475579);
     const count = 22;
     for (let m = 0; m < count; m++) {
       const ang = (m / count) * Math.PI * 2 + rnd() * 0.2;
       const dist = 1080 + rnd() * 380;
-      const rad = 140 + rnd() * 170, hgt = 170 + rnd() * 260;
-      const g = new THREE.ConeGeometry(rad, hgt, 11, 6).toNonIndexed();
+      const rad = 240 + rnd() * 165, hgt = 145 + rnd() * 245;
+      const g = new THREE.CylinderGeometry(rad*.13, rad, hgt, 40, 16).toNonIndexed();
       const pos = g.attributes.position;
       const seed = rnd() * 100;
       const colors = new Float32Array(pos.count * 3);
@@ -343,7 +352,7 @@ export function createEnvironment(scene, renderer, root, L) {
         const hr = (y + hgt / 2) / hgt;
         const a = Math.atan2(z, x);
         const nn = fbm(Math.cos(a) * 2 + seed, Math.sin(a) * 2 + hr * 3, 3);
-        const s = 1 + (nn - 0.5) * 0.7 * (1 - hr);
+        const s = 1 + (nn - 0.5) * .86 - Math.sin(hr*Math.PI)*.22;
         x *= s; z *= s; y += (nn - 0.5) * hgt * 0.12 * (1 - hr) * hr * 4;
         pos.setXYZ(k, x, y, z);
       }
@@ -353,7 +362,7 @@ export function createEnvironment(scene, renderer, root, L) {
         const hr = (yy + hgt / 2) / hgt + (rnd() - 0.5) * 0.08;
         c.copy(hr < 0.45 ? grass : hr < 0.74 ? rockC : snow);
         if (hr >= 0.45 && hr < 0.74) c.lerp(grass, (0.74 - hr) * 1.2);
-        c.lerp(haze, 0.3 + 0.15 * (dist - 1080) / 380);
+        c.lerp(new THREE.Color(0x8fbdea), 0.25 + 0.15 * (dist - 1080) / 380);
         for (let j = 0; j < 3; j++) { colors[(k + j) * 3] = c.r; colors[(k + j) * 3 + 1] = c.g; colors[(k + j) * 3 + 2] = c.b; }
       }
       g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
@@ -378,7 +387,7 @@ export function createEnvironment(scene, renderer, root, L) {
     const parts = [];
     for (let k = 0; k < 7; k++) {
       const s = 7 + rnd() * 7;
-      const g = new THREE.IcosahedronGeometry(s, 1);
+      const g = new THREE.IcosahedronGeometry(s, 2);
       g.scale(1, 0.72, 1);
       g.translate((k - 3) * 7 + rnd() * 4, (3 - Math.abs(k - 3)) * 2.5 + rnd() * 3, rnd() * 10 - 5);
       parts.push(stripUV(g));
@@ -386,7 +395,7 @@ export function createEnvironment(scene, renderer, root, L) {
     const cg = keep(mergeGeometries(parts));
     parts.forEach((g) => g.dispose());
     const cm = keep(new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x9aa8bb, flatShading: true, fog: false }));
-    const COUNT = 34;
+    const COUNT = 19;
     const im = new THREE.InstancedMesh(cg, cm, COUNT);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
     for (let k = 0; k < COUNT; k++) {
@@ -763,15 +772,22 @@ export function createEnvironment(scene, renderer, root, L) {
     }
   }
 
-  // ------------------------------------------------------------------ API
+  const atmosphere={storm:0,weather:0};
+const stormColor=new THREE.Color(0x343f62);
+  const animateIsland=island(root,L,keep,heightAt,mulberry(172));
   return {
-    sunLight: sun,
+    sunLight: sun, atmosphere,
     hemiLight: hemi,
     heightAt,
     setShadowFocus,
     update(dt, time) {
       uniforms.uTime.value = time;
       waterMat.uniforms.uTime.value = time;
+const s=skyMat.uniforms.uStorm; s.value+=(Math.max(atmosphere.weather,atmosphere.storm)-s.value)*(1-Math.exp(-dt*3));
+skyMat.uniforms.uClock.value=time;
+sun.intensity=3.15-2.55*s.value;hemi.intensity=1.03-.42*s.value;
+scene.fog.far=980-790*s.value;scene.fog.color.copy(COL.horizon).lerp(stormColor,s.value);
+animateIsland(time,sun.target.position,Math.max(atmosphere.weather,s.value>.6?s.value:0));
       cloudGroup.rotation.y = time * 0.004;
       for (const b of boats) {
         const u = b.userData;

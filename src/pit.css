@@ -1,0 +1,537 @@
+[hidden] {
+  display: none !important;
+}
+.drawer,
+.dock,
+.race-config,
+.ticker,
+.live-board {
+  font:
+    800 14px Nunito,
+    sans-serif;
+  color: #f3fbff;
+}
+.drawer {
+  position: fixed;
+  z-index: 21;
+  inset: 14px 14px 14px auto;
+  width: min(395px, 95vw);
+  background: linear-gradient(145deg, #142b47fa, #08142afa);
+  border: 1px solid #ffffff35;
+  border-radius: 21px;
+  box-shadow: 0 24px 90px #04112766;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 20px;
+  user-select: text;
+}
+.drawer header,
+.drawer label,
+.drawer nav,
+.dock,
+.drawer .row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+.drawer header {
+  font: 26px Racing;
+  margin-bottom: 10px;
+}
+.drawer small {
+  color: #96b9d0;
+  letter-spacing: 1.1px;
+}
+.drawer nav {
+  margin: 14px 0;
+}
+.drawer label {
+  padding: 6px 0;
+  border-top: 1px solid #ffffff10;
+  font-size: 14px;
+}
+.drawer button,
+.drawer input,
+.drawer select,
+.dock button,
+.race-config select {
+  border: 1px solid #cedfff21;
+  border-radius: 9px;
+  background: #213753;
+  color: white;
+  padding: 8px 10px;
+  font: 800 13px Nunito;
+  cursor: pointer;
+  min-width: 0;
+  max-width: 100%;
+}
+.drawer button {
+  padding: 7px 9px;
+}
+.drawer select,
+.drawer input {
+  width: 126px;
+  padding: 5px 9px;
+}
+.drawer button.on,
+.drawer button:hover,
+.dock button:hover,
+.drawer .test {
+  background: #45f1cf;
+  color: #071c34;
+}
+.drawer header button {
+  font-size: 18px;
+  padding: 3px 12px;
+}
+.dock {
+  position: fixed;
+  top: 5vh;
+  right: 4vw;
+  z-index: 6;
+  gap: 8px;
+  display: none;
+}
+body:is([data-state='title'], [data-state='paused']) .dock {
+  display: flex;
+}
+.dock button {
+  background: #0b1f3fe6;
+  padding: 11px 18px;
+  font-size: 14px;
+}
+.title-screen {
+  align-items: flex-start;
+  justify-content: center;
+  padding-left: 7vw;
+}
+.title-screen .title-vignette {
+  background:
+    linear-gradient(90deg, #06132aec, #06132aad 30%, transparent 75%),
+    linear-gradient(0deg, #06132aa1, transparent 35%);
+}
+.title-screen .logo {
+  position: relative;
+  inset: auto;
+  margin: 0;
+  animation: none;
+  transform: rotate(-5deg);
+  text-align: left;
+  filter: drop-shadow(0 8px 0 #0a1c38);
+}
+.title-screen .logo-line {
+  font: normal min(10.5vw, 18vh) / 0.82 Racing;
+  letter-spacing: -0.06em;
+  -webkit-text-stroke: 0;
+  background: none;
+  color: white;
+  filter: none;
+  text-shadow: none;
+}
+.title-screen .logo-line.l2 {
+  font-size: min(7.3vw, 13vh);
+  color: #42f7d0;
+  letter-spacing: -0.04em;
+}
+.title-screen .logo-line::before,
+.title-screen .logo-swoosh {
+  display: none;
+}
+.title-screen .press-start {
+  position: relative;
+  inset: auto;
+  margin: 8vh 0 0 1vw;
+  animation: none;
+  background: #ffcd3e;
+  color: #091937;
+  padding: 12px 30px;
+  border-radius: 12px;
+  box-shadow: 0 5px #d6731d;
+  font: 24px Racing;
+  transform: skew(-6deg);
+  text-shadow: none;
+  letter-spacing: 0;
+}
+.title-screen .press-start:hover {
+  background: white;
+}
+.title-screen .title-foot {
+  justify-content: flex-start;
+  left: 8vw;
+  bottom: 6vh;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+.title-screen .mark {
+  position: absolute;
+  left: 6vw;
+  top: 6vh;
+  font: 20px Racing;
+  letter-spacing: 1px;
+}
+.mark b {
+  display: inline-block;
+  width: 36px;
+  height: 16px;
+  transform: skew(-25deg);
+  background: repeating-linear-gradient(90deg, #48fcdc 0 8px, transparent 8px 12px);
+  margin-right: 6px;
+}
+.hud-item {
+  transform: translateX(-50%) scale(0.72);
+  transform-origin: top;
+}
+.hud-tl,
+.hud-br,
+.hud-standings {
+  font-family: Racing;
+}
+.hud-tl {
+  transform: scale(0.82);
+  transform-origin: left top;
+}
+
+.drawer details {
+  margin-top: 12px;
+}
+.drawer summary {
+  cursor: pointer;
+  color: #77f5df;
+  padding: 6px 0;
+}
+.drawer .event {
+  padding: 9px 0;
+  border-top: 1px solid #a1c3d91f;
+  gap: 11px;
+}
+.event div {
+  flex: 1;
+}
+.event p {
+  font-size: 12px;
+  color: #a7c3d4;
+  margin: 2px 0 0;
+}
+.event input[type='checkbox'] {
+  width: 14px;
+  accent-color: #40efc9;
+}
+.event select {
+  padding: 1px 4px;
+  width: 100px;
+  font-size: 11px;
+}
+.drawer .actions {
+  margin: 10px 0;
+}
+.drawer pre {
+  font-size: 12px;
+  overflow: auto;
+}
+#notice {
+  font-size: 12px;
+  color: #ffcd3e;
+  margin: 8px 0;
+}
+.race-config {
+  align-self: center;
+  flex: 1;
+  min-width: 182px;
+  max-width: 340px;
+  border-radius: 18px;
+  background: #0b1b36ed;
+  border: 1px solid #e1f4ff42;
+  padding: 18px;
+}
+.race-config strong {
+  font: 26px Racing;
+}
+.race-config label {
+  display: block;
+  font-size: 12px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-top: 14px;
+  color: #93c2dc;
+}
+.race-config select {
+  display: block;
+  width: 100%;
+  margin: 5px 0;
+  padding: 10px 7px;
+  font-size: 15px;
+}
+.race-config small {
+  color: #44edc9;
+}
+.race-config p {
+  font-size: 13px;
+  margin-bottom: 0;
+  color: #fcdb79;
+}
+.sel-title,
+.pv-name,
+.card-name,
+.opt-val,
+.race-btn,
+.res-title {
+  font-family: Racing;
+}
+.live-board {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+.side,
+.nitrous,
+.ticker .fan,
+.active-gifts:not(:empty) {
+  position: absolute;
+  background: #0b1b36df;
+  border-radius: 12px;
+  padding: 8px 15px;
+}
+.side {
+  top: 18px;
+  min-width: 134px;
+  text-align: center;
+  font: 16px Racing;
+  white-space: pre;
+}
+.help {
+  right: calc(50% + 60px);
+  color: #56ffdb;
+}
+.harm {
+  left: calc(50% + 60px);
+  color: #ff797b;
+}
+.fan {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 900 13px Nunito;
+  color: #fff;
+  margin: 4px 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.side .fan {
+  max-width: 175px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.avatar {
+  width: 25px;
+  height: 25px;
+  flex: none;
+  background: #405a73;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: #fff;
+}
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.active-gifts,
+.nitrous,
+.ticker .fan {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 14px;
+  color: #bbedff;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  text-align: center;
+  max-width: 46vw;
+}
+.active-gifts:not(:empty) {
+  bottom: 53px;
+  color: #f7ffff;
+}
+.ticker .fan {
+  bottom: 98px;
+  animation: arrive 0.35s ease-out;
+  color: #51ffdb;
+  font-size: 15px;
+}
+.ticker.bad .fan {
+  color: #ff9093;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 20px) scale(0.88);
+  }
+}
+.leaders {
+  z-index: 25;
+}
+.leaders h3 {
+  margin-top: 26px;
+  color: #54e6cf;
+}
+.leaders .fan {
+  padding: 5px 0;
+  border-bottom: 1px solid #ffffff18;
+}
+.fan-stats {
+  color: #43ffdb;
+  font: 900 14px Nunito;
+  padding: 7px 0;
+  border: 0;
+  background: #0c1937;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.res-panel {
+  overflow: auto;
+}
+.results.show .res-panel {
+  max-height: 95vh;
+}
+.res-portrait {
+  height: 34px;
+  width: 34px;
+}
+[data-state='finished'] .live-board {
+  display: none;
+}
+@media (max-width: 1100px) {
+  .sel-grid {
+    width: 40vw;
+  }
+  .card-stats {
+    display: none;
+  }
+  .sel-body {
+    gap: 10px;
+  }
+  .race-config {
+    padding: 10px;
+  }
+  .card {
+    padding: 7px;
+  }
+  .card-name {
+    font-size: 18px;
+  }
+}
+@media (max-width: 900px) {
+  .sel-body {
+    flex: none;
+  }
+  .sel-grid,
+  .race-config {
+    width: 100%;
+    max-width: none;
+  }
+  .race-config {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 9px;
+  }
+  .race-config p,
+  .race-config small {
+    display: none;
+  }
+  .race-config label {
+    flex: 1;
+    margin: 0;
+  }
+  .dock {
+    top: auto;
+    bottom: 13vh;
+    right: 4vw;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .side {
+    font-size: 12px;
+    min-width: 0;
+    padding: 6px;
+  }
+  .side .fan {
+    max-width: 100px;
+  }
+  .nitrous {
+    font-size: 10px;
+  }
+  .title-screen .mark {
+    top: 10vh;
+  }
+}
+@media (max-width: 600px) {
+  .race-config strong {
+    display: none;
+  }
+  .side {
+    top: 100px;
+  }
+  .dock button {
+    padding: 6px;
+    font-size: 11px;
+  }
+  .title-screen .title-foot {
+    font-size: 10px;
+  }
+  .card-name {
+    font-size: 14px;
+  }
+  .title-screen .press-start {
+    font-size: 17px;
+  }
+  .hud-br,
+  .hud-minimap {
+    scale: 0.75;
+  }
+  .sel-grid {
+    gap: 5px;
+  }
+  .hud-standings {
+    display: none;
+  }
+}
+
+@media (min-width: 901px) and (max-height: 780px) {
+  .pv-portrait {
+    width: 86px;
+    height: 86px;
+  }
+  .sel-side {
+    gap: 8px;
+  }
+  .preview {
+    padding: 10px;
+  }
+  .pv-name {
+    font-size: 32px;
+  }
+  .race-btn {
+    padding: 10px;
+  }
+}
+@media (min-width: 901px) and (max-height: 650px) {
+  .preview {
+    flex-direction: row;
+  }
+  .pv-portrait {
+    flex: none;
+  }
+  .select-screen {
+    overflow: auto;
+  }
+  .race-btn {
+    font-size: 25px;
+  }
+  .sel-body {
+    min-height: 375px;
+  }
+}

@@ -140,6 +140,7 @@ export class RaceManager {
         if (k._lapCount >= 2) {
           const lapTime = this.raceTime - k._lapStart;
           k.lapTimes.push(lapTime);
+          if(this.laps===Infinity&&k.lapTimes.length>32)k.lapTimes.shift();
           k._lapStart = this.raceTime;
           if (k._lapCount > this.laps) { this._finish(k); return; }
           k.lap = k._lapCount;

@@ -799,7 +799,7 @@ export class ItemSystem {
   }
 
   _hitKart(kart, kind, item, by) {
-    if (finite(kart.starTimer) > 0 || finite(kart.invulnTimer) > 0) return false;
+    if (kart.ghost || kart.guarded || finite(kart.starTimer) > 0 || finite(kart.invulnTimer) > 0) return false;
     kart.applyHit?.(kind);
     bus.emit('item:hit', { kart, item, by });
     return true;
@@ -820,7 +820,7 @@ export class ItemSystem {
       if (e.type === 'banana' && e.flying && e.vel.y > 0) continue;
       // vs karts
       for (const k of karts) {
-        if (!k || !k.position) continue;
+        if(!k||!k.position||k.ghost||k.lift>0)continue;
         if (k === e.owner && e.age < OWNER_GRACE) continue;
         const r = kartRadius(k) + e.radius;
         const dx = k.position.x - e.pos.x, dz = k.position.z - e.pos.z;

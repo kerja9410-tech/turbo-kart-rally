@@ -84,7 +84,7 @@ export class AIDriver {
     const kart = this.kart, track = this.track;
     this.time += dt;
     const inp = this._neutral();
-    if (kart.controlsLocked && !kart.finished) { this.stuckTime = 0; this.prevErr = 0; return; }
+    if (kart.frozen||kart.lift>0||kart.failed||(kart.controlsLocked && !kart.finished)) { this.stuckTime = 0; this.prevErr = 0; return; }
 
     const L = Math.max(100, track.length || 1000);
     const halfW = (track.roadWidth || 24) / 2;

@@ -129,7 +129,7 @@ export class Kart {
   get shrunk() { return this.shrinkTimer > 0; }
   get spinning() { return this.spinTimer > 0; }
   get mass() {
-    let m = this.stats.mass;
+    let m = this.stats.mass*(this.giant>1.25?6:1);
     if (this.shrinkTimer > 0) m *= 0.35;
     if (this.starTimer > 0) m *= 25;
     return m;
@@ -250,7 +250,7 @@ export class Kart {
 
   /** kind: 'spin' | 'tumble' | 'shrink' | 'squash'. Returns true if the hit took effect. */
   applyHit(kind = 'spin') {
-    if (this.starTimer > 0) return false;
+    if (this.guarded || this.ghost || this.starTimer > 0) return false;
     if (kind === 'shrink') {
       const wasShrunk = this.shrinkTimer > 0;
       this.shrinkTimer = PHYSICS.lightningShrinkTime;
@@ -380,7 +380,7 @@ export class Kart {
     if (offroad) base *= PHYSICS.offroadMaxSpeedFactor;
     if (this.starTimer > 0) base += STAR_SPEED_BONUS;
     if (this.boostTimer > 0) base += PHYSICS.boostSpeedBonus * this.boostStrength;
-    return base;
+    return this.flat?base*.54:base;
   }
 
   _cancelDrift(fireTurbo) {
@@ -454,7 +454,7 @@ export class Kart {
       if (thr > 0.5) { if (this._countdown.holdStart < 0) this._countdown.holdStart = nowSec(); }
       else this._countdown.holdStart = -1;
     }
-    const disabled = locked || this.spinTimer > 0 || this.stallTimer > 0;
+    const disabled = this.failed || locked || this.spinTimer > 0 || this.stallTimer > 0;
     let throttle = disabled ? 0 : clamp(+raw.throttle || 0, 0, 1);
     let brake = disabled ? 0 : clamp(+raw.brake || 0, 0, 1);
     let steer = disabled ? 0 : clamp(+raw.steer || 0, -1, 1);
@@ -466,6 +466,7 @@ export class Kart {
     this.steerSmoothed = damp(this.steerSmoothed, steer, 14, dt);
 
     // --- respawn hang (Lakitu holds the kart, then drops it)
+    if(this.frozen||this.lift>0){this.velocity.set(0,0,0);this.speed=0;this._animate(dt,0,0);return;}
     if (this.respawnTimer > 0) {
       this.respawnTimer = Math.max(0, this.respawnTimer - dt);
       this.velocity.set(0, 0, 0);
@@ -807,14 +808,15 @@ export class Kart {
 
     body.position.y = this.hopY + popY + (this.respawnTimer > 0 ? Math.sin(this.time * 6) * 0.1 : 0);
     body.rotation.set(flip, this._bodyYaw + spinYaw, this._lean + trickRoll, 'YXZ');
-    body.scale.set(sxz, sy, sxz);
+    body.position.y+=this.lift||0;
+    body.scale.set(sxz, sy, sxz).multiplyScalar(this.giant||1);
     // Lakitu flicker while respawn-protected
     body.visible = this.respawnInvuln > 0 ? (Math.floor(this.time * 16) % 2 === 0) : true;
 
     const m = this.model;
     if (m?.animate) {
       try {
-        m.animate({
+        m.animate({ finish: this.finished ? this.place : 0,
           dt,
           speed: this.speed,
           steer: this.steerSmoothed,
@@ -854,15 +856,15 @@ export function resolveKartCollisions(karts) {
   const n = karts.length;
   for (let i = 0; i < n; i++) {
     const a = karts[i];
-    if (!a || a.respawnTimer > 0) continue;
+    if (!a || a.ghost || a.lift>0 || a.respawnTimer > 0) continue;
     for (let j = i + 1; j < n; j++) {
       const b = karts[j];
-      if (!b || b.respawnTimer > 0) continue;
+      if (!b || b.ghost || b.lift>0 || b.respawnTimer > 0) continue;
       const dx = b.position.x - a.position.x;
       const dz = b.position.z - a.position.z;
       const dy = b.position.y - a.position.y;
       if (Math.abs(dy) > 2.2) continue;
-      const rs = a.radius + b.radius;
+      const rs = a.radius*(a.giant||1) + b.radius*(b.giant||1);
       const d2 = dx * dx + dz * dz;
       if (d2 >= rs * rs) continue;
       let d = Math.sqrt(d2);
@@ -871,7 +873,7 @@ export function resolveKartCollisions(karts) {
       else { nx = dx / d; nz = dz / d; }
       const overlap = rs - d;
 
-      const aStar = a.starTimer > 0, bStar = b.starTimer > 0;
+      const aStar = a.starTimer > 0 || a.giant>1.3, bStar = b.starTimer > 0 || b.giant>1.3;
       const relVn = (a.velocity.x - b.velocity.x) * nx + (a.velocity.z - b.velocity.z) * nz; // >0: approaching
       // Star karts flatten everyone else
       if (aStar && !bStar) b.applyHit('spin');

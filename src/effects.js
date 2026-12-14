@@ -171,6 +171,7 @@ class PointPool {
 
   // colors are THREE.Color (linear); alpha 0..1; shape 0 = soft dot, 1 = sparkle
   spawn(x, y, z, vx, vy, vz, life, s0, s1, col0, col1, alpha, grav, drag, shape = 0, spin = 0) {
+    if (this.quality < 1 && Math.random()>this.quality) return;
     const i = this.cursor;
     this.cursor = (i + 1) % this.n;
     const i3 = i * 3;
@@ -260,6 +261,7 @@ class ChunkPool {
   }
 
   spawn(x, y, z, vx, vy, vz, life, sx, sy, sz, color, grav, drag, floorY, flutter = 0) {
+    if (this.quality < 1 && Math.random()>this.quality) return;
     const i = this.cursor;
     this.cursor = (i + 1) % this.n;
     const i3 = i * 3;

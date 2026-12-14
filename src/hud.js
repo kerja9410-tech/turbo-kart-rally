@@ -448,7 +448,7 @@ export class HUD {
     if (L.lap !== lap || L.laps !== laps) {
       if (L.lap != null && lap > L.lap) restartAnim(this.lapEl, 'pulse');
       L.lap = lap; L.laps = laps;
-      this.lapVal.textContent = lap; this.lapOf.textContent = '/' + laps;
+      this.lapVal.textContent = lap; this.lapOf.textContent = laps===Infinity?'/∞':'/' + laps;
       this.lapEl.classList.toggle('final', lap === laps && laps > 1);
     }
 

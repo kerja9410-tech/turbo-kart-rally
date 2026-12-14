@@ -6,7 +6,7 @@ import { bus } from './events.js';
 import * as TX from './track-textures.js';
 import { createEnvironment } from './environment.js';
 
-const TRACK_NAME = 'Palm Cove Circuit';
+const TRACK_NAME = 'Teluk Surya';
 const SCALE = 1.15;
 const N = 2000;                 // centerline samples
 const HALF_W = 12;              // road half width (roadWidth = 24)
@@ -422,7 +422,7 @@ export function createTrack(scene, renderer) {
 
   // ------------------------------------------------------------------ road surface
   const asphaltTex = TX.makeAsphaltTexture();
-  const roadMat = mat(new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.88, metalness: 0.0 }));
+  const roadMat = mat(new THREE.MeshStandardMaterial({ map: asphaltTex, bumpMap: asphaltTex, bumpScale: .034, roughness: 0.64, metalness: 0.0 }));
   addMesh(extrude(0, N, () => [[-HALF_W, 0], [0, 0], [HALF_W, 0]], { across: [0, 0.5, 1], alongScale: 22, step: 1 }), roadMat, { name: 'road' });
 
   // Curbs through corners (raised red/white rumble strips)
@@ -649,7 +649,7 @@ export function createTrack(scene, renderer) {
       p.position.set(x, 6, 0); p.castShadow = true; g.add(p);
     }
     const span = xL - xR + 2.5;
-    const bannerTex = TX.makeBannerTexture('TURBO KART RALLY');
+    const bannerTex = TX.makeBannerTexture('BLESSING KART RACING');
     disposables.push(bannerTex);
     const beamSide = mat(new THREE.MeshStandardMaterial({ color: 0xc81e1e, roughness: 0.5 }));
     const bannerMat = mat(new THREE.MeshStandardMaterial({ map: bannerTex, roughness: 0.5, emissive: 0x220000 }));
@@ -724,7 +724,7 @@ export function createTrack(scene, renderer) {
     boostPads: boostPads.map((p) => ({ t: p.s0 / N, lateral: p.lat, length: p.len * ds, halfWidth: p.hw })),
     jumpRamps: ramps.map((r) => ({ t: r.s0 / N, length: r.len * ds, halfWidth: r.hw, height: r.h })),
     waterLevel: WATER_LEVEL,
-    sunLight: env.sunLight,
+    sunLight: env.sunLight, atmosphere: env.atmosphere,
     getWallOffsets(t) {
       const s = (((t % 1) + 1) % 1) * N, a = Math.floor(s) % N, b = (a + 1) % N, f = s - Math.floor(s);
       return { left: lerpArr(wallL, a, b, f), right: lerpArr(wallR, a, b, f) };

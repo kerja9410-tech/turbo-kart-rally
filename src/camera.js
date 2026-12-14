@@ -19,12 +19,12 @@ export class ChaseCamera {
     this.target = null;
 
     // tuning
-    this.baseFov = 70;
-    this.maxFov = 84;
-    this.distance = 6.5;
-    this.height = 2.6;
+    this.baseFov = 64;
+    this.maxFov = 78;
+    this.distance = 5.45;
+    this.height = 2.45;
     this.lookAhead = 3.0;
-    this.lookHeight = 0.55;
+    this.lookHeight = .41;
 
     // state
     this.yaw = 0;
@@ -91,11 +91,11 @@ export class ChaseCamera {
       this._desiredLook.set(-fx * 4, 0.9, -fz * 4);
       return;
     }
-    const dist = this.distance + speedFrac * 0.7 + boostAmt * 0.8;
+    const dist = this.distance + (this.cinema||0) + speedFrac * 0.7 + boostAmt * 0.8;
     const slopeLift = clamp(-this.slope * dist * 0.85, -1.6, 2.4);
     this._desired.set(-fx * dist, this.height + slopeLift - boostAmt * 0.15, -fz * dist);
     const la = this.lookAhead + speedFrac * 0.8;
-    this._desiredLook.set(fx * la, this.lookHeight + this.slope * la * 0.6, fz * la);
+    this._desiredLook.set(fx * la, this.lookHeight + (this.cinema||0)*.72 + this.slope * la * 0.6, fz * la);
   }
 
   update(dt, kart, opts = {}) {
@@ -200,7 +200,7 @@ export class ChaseCamera {
       // shake
       this.shake = Math.max(0, this.shake * Math.exp(-4.5 * dt) - 0.02 * dt);
       this.shakeTime += dt;
-      const s = this.shake * this.shake * 0.45;
+      const s = this.shake * this.shake * 0.45 * (this.shakeScale ?? 1);
       const t = this.shakeTime;
       const sx = (Math.sin(t * 41.3) + Math.sin(t * 27.1 + 1.3) * 0.6) * s;
       const sy = (Math.sin(t * 37.7 + 2.1) + Math.sin(t * 19.4) * 0.6) * s;

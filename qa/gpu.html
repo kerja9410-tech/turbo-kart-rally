@@ -1,0 +1,37 @@
+<!doctype html><meta charset="utf-8" /><link rel="icon" href="data:," />
+<style>
+  body {
+    margin: 0;
+    background: #14305a;
+  }
+</style>
+<script type="importmap">
+  { "imports": { "three": "/.work/package/build/three.webgpu.min.js", "three/addons/": "/vendor/addons/" } }
+</script>
+<script type="module">
+  import * as T from 'three';
+  import { createKartModel } from '/src/models.js';
+  import { CHARACTERS } from '/src/config.js';
+  const renderer = new T.WebGPURenderer({ antialias: true, forceWebGL: location.search === '?gl' });
+  renderer.setSize(960, 540);
+  document.body.append(renderer.domElement);
+  await renderer.init();
+  const scene = new T.Scene(),
+    camera = new T.PerspectiveCamera(43, 16 / 9, 0.1, 100);
+  scene.background = new T.Color(0x164269);
+  const kart = createKartModel({ ...CHARACTERS[0], kit: 'Sprint' });
+  scene.add(kart.root);
+  scene.add(new T.HemisphereLight(0xf1faff, 0xffcf90, 2.1));
+  const key = new T.DirectionalLight(0xfff1cd, 3.5);
+  key.position.set(3, 5, 4);
+  scene.add(key);
+  camera.position.set(2.7, 1.86, 3.9);
+  camera.lookAt(0, 0.86, 0);
+  kart.animate({ dt: 1 / 30, speed: 24, steer: 0.5, drifting: true, driftDir: 1, time: 2 });
+  await renderer.renderAsync(scene, camera);
+  window.result = {
+    webgpu: !!renderer.backend.isWebGPUBackend,
+    webgl: !!renderer.backend.isWebGLBackend,
+    draws: renderer.info.render.calls,
+  };
+</script>

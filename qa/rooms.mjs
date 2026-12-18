@@ -29,6 +29,16 @@ try {
     ws.msg(code ? 'join' : 'create', { code, character: 0, kit: 'Rally', course: 'bay', laps: 5 });
     return ws;
   }
+  async function rejected(type, data, expectedCode) {
+    const ws = new WebSocket('ws://127.0.0.1:' + port);
+    clients.push(ws);
+    await once(ws, 'open');
+    ws.send(JSON.stringify({ type, character: 0, kit: 'Rally', course: 'bay', laps: 5, ...data }));
+    const [event] = await once(ws, 'close');
+    assert.equal(event.code, expectedCode);
+  }
+  await rejected('join', { code: '000000' }, 4101);
+  await rejected('create', { laps: 11 }, 4104);
   const host = await connect();
   await until(() => host.room);
   const peers = await Promise.all([1, 2, 3].map(() => connect(host.room.code)));
@@ -77,7 +87,7 @@ try {
   assert.equal(host.frame.rows.filter((r) => r.finish > 0).length, 3);
   assert(host.frame.rows.at(-1).dnf);
   console.log(
-    'PASS · 4 sockets, full room, settings, ready, start, checkpoint, relay, disconnect, shared results',
+    'PASS · missing code, invalid settings, 4 sockets, full room, ready, start, checkpoint, relay, disconnect, shared results',
   );
 } finally {
   clients.forEach((ws) => ws.close());

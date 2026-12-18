@@ -19,7 +19,7 @@ export class Online {
       <header>Multiplayer <button id="leave">Keluar</button></header>
       <section id="entry">
         <label>Server multiplayer<input id="endpoint" value="ws://127.0.0.1:4179" maxlength="240" spellcheck="false"></label>
-        <p>Gunakan alamat server yang sama. Alamat lokal hanya untuk komputer ini.</p>
+        <p>Semua pemain harus memakai alamat server yang sama. 127.0.0.1 berarti komputer masing-masing; kode dari komputer lain tidak bisa dipakai di alamat ini.</p>
         <button class="action" id="create">Buat ruangan</button>
         <div class="pair"><input aria-label="Kode ruangan" id="code" placeholder="Kode 6 angka" maxlength="6" inputmode="numeric"><button id="enter">Gabung</button></div>
       </section>
@@ -46,7 +46,12 @@ export class Online {
     $('#leave').onclick = () => this.close();
     $('#stay').onclick = () => dialog.close();
     $('#quitOnline').onclick = () => quit();
-    $('#retry').onclick = () => this.connect(this.attempt || 'create');
+    $('#retry').onclick = () => {
+      if (this.attempt === 'join') {
+        this.panel('entry');
+        $('#code').focus();
+      } else this.connect('create');
+    };
     dialog.oncancel = (e) => {
       e.preventDefault();
       if (this.world) dialog.close();
@@ -88,13 +93,26 @@ export class Online {
     this.loading = false;
     this.$('#create').disabled = this.$('#enter').disabled = false;
   }
-  fail(message) {
+  fail(message, kind = 'connection', code = 0) {
     const racing = !!this.loading || !!this.world;
     const endpoint = this.$('#endpoint').value.trim();
     this.close();
     if (racing) this.quit();
+    if (kind === 'room') {
+      this.panel('entry');
+      const local = (() => {
+        try { return ['127.0.0.1', 'localhost'].includes(new URL(endpoint).hostname); }
+        catch { return false; }
+      })();
+      this.status(code === 4101 && local
+        ? `${message} Alamat 127.0.0.1 menunjuk komputer Anda sendiri. Jika pemilik ruangan ada di komputer lain, semua pemain perlu memakai alamat server multiplayer yang sama.`
+        : message);
+      this.$(this.attempt === 'join' ? '#code' : '#create').focus();
+      return;
+    }
     this.panel('error');
     this.status(message);
+    this.$('#retry').textContent = this.attempt === 'join' ? 'Periksa kode' : 'Coba lagi';
     this.$('#errorHelp').textContent = endpoint.includes('127.0.0.1') || endpoint.includes('localhost')
       ? `Alamat ${endpoint} hanya untuk komputer ini. Tutup lalu buka lagi game Windows. Jika tetap gagal, periksa port 4179 atau jalankan Server → Start-Multiplayer-Server.cmd.`
       : `Periksa apakah server di ${endpoint} sedang berjalan dan semua pemain memakai alamat yang sama.`;
@@ -147,7 +165,10 @@ export class Online {
     };
     ws.onclose = (e) => {
       if (ws !== this.socket) return;
-      if (!this.done) this.fail(e.reason || 'Server multiplayer tidak dapat dihubungi atau koneksi terputus.');
+      if (!this.done) {
+        const roomError = e.code === 4001 || (e.code >= 4101 && e.code <= 4104);
+        this.fail(e.reason || 'Server multiplayer tidak dapat dihubungi atau koneksi terputus.', roomError ? 'room' : 'connection', e.code);
+      }
     };
   }
   send(type, data = {}) {

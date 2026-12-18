@@ -49,18 +49,23 @@ function enter(p, m) {
     !CHARACTERS[m.character] ||
     !['Sprint', 'Rally', 'Classic'].includes(m.kit)
   )
-    return p.ws.close(1008);
+    return p.ws.close(4104, 'Pilihan pembalap tidak dikenali. Gunakan versi game terbaru.');
   let r;
-  if (m.type === 'create' && validSettings(m)) {
+  if (m.type === 'create') {
+    if (!validSettings(m))
+      return p.ws.close(4104, 'Pilihan lintasan atau lap tidak dikenali. Gunakan versi game terbaru.');
     let code;
     do {
       code = String(randomInt(100000, 1000000));
     } while (rooms.has(code));
     r = { code, players: [], phase: 'lobby', course: m.course, laps: m.laps, deadline: Date.now() + 900000 };
     rooms.set(code, r);
-  } else if (m.type === 'join') r = rooms.get(m.code);
-  if (!r || r.phase !== 'lobby' || r.players.length >= MAX_PLAYERS)
-    return p.ws.close(4001, 'Ruangan tidak tersedia, penuh, atau sudah mulai.');
+  } else if (m.type === 'join') {
+    r = rooms.get(m.code);
+    if (!r) return p.ws.close(4101, 'Kode ruangan tidak ditemukan. Minta kode baru dari pemilik ruangan.');
+    if (r.phase !== 'lobby') return p.ws.close(4103, 'Balapan di ruangan ini sudah dimulai.');
+    if (r.players.length >= MAX_PLAYERS) return p.ws.close(4102, 'Ruangan sudah penuh.');
+  } else return p.ws.close(1008);
   Object.assign(p, {
     room: r,
     character: m.character,

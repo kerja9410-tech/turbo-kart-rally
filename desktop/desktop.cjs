@@ -53,7 +53,26 @@ async function start() {
     const ok = await contents.executeJavaScript(
       "document.title === 'Blessing Kart Racing' && !!document.querySelector('#game-canvas') && document.querySelector('script[type=module]')?.src === location.origin + '/src/main.js'",
     );
-    app.exit(ok && roomServer?.listening ? 0 : 2);
+    const roomCreated = await contents.executeJavaScript(`new Promise((resolve) => {
+      const ws = new WebSocket('ws://127.0.0.1:4179');
+      const timer = setTimeout(() => { ws.close(); resolve(false); }, 4000);
+      ws.onopen = () => ws.send(JSON.stringify({
+        type: 'create', character: 0, kit: 'Classic', course: 'bay', laps: 3
+      }));
+      ws.onmessage = (event) => {
+        try {
+          const message = JSON.parse(event.data);
+          if (message.type === 'room') {
+            clearTimeout(timer);
+            ws.close();
+            resolve(/^[0-9]{6}$/.test(message.code) && message.players.length === 1);
+          }
+        } catch { clearTimeout(timer); resolve(false); }
+      };
+      ws.onerror = () => { clearTimeout(timer); resolve(false); };
+      ws.onclose = () => { clearTimeout(timer); resolve(false); };
+    })`);
+    app.exit(ok && roomServer?.listening && roomCreated ? 0 : 2);
   }
 }
 app.setAppUserModelId('id.blessing.kart.racing');

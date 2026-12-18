@@ -6,6 +6,8 @@ Teluk Surya (2,12 km) dan Desa Padi Emas (3,41 km) · Indonesia
 
 Versi Windows menjalankan server multiplayer lokal di `ws://127.0.0.1:4179` saat aplikasi dibuka. Jika lobi menampilkan **Koneksi terputus**, tutup lalu buka game dan cek `http://127.0.0.1:4179/health`. Jika masih gagal, jalankan `Server/Start-Multiplayer-Server.cmd` sebagai cadangan. Alamat lokal ini hanya berlaku untuk permainan pada komputer yang sama.
 
+Jika **Gabung** menolak kode dari teman di komputer lain, kedua pemain kemungkinan memakai `127.0.0.1` masing-masing. Gunakan satu server bersama dan alamatnya di kedua game. Kode lama hilang saat server tempat ruangan dibuat berhenti. Lihat langkah LAN dan internet di [panduan multiplayer](docs/MULTIPLAYER.md).
+
 [Lihat lintasan desa](docs/screenshots/desa.jpg) · [Dragon Attack dari kamera P1](docs/screenshots/dragon-0.jpg) · [Kamera P2](docs/screenshots/dragon-1.jpg)
 
 ## Aplikasi Windows x64

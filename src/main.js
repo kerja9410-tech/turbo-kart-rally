@@ -131,6 +131,7 @@ const audio = new AudioEngine();
 const hud = new HUD(uiRoot);
 const online = new Online(startRace,goToTitle,hud,audio);
 const menu = new Menu(uiRoot, {
+  onServer: window.bkrServer ? () => online.openServerPanel(false) : null,
   onStart: (settings) => settings.format === 'Multiplayer' ? online.open(settings) : startRace(settings),
   onResume: () => resume(),
   onRestart: () => { menu.hideAll(); startRace(lastSettings); },
@@ -555,6 +556,9 @@ function frame(stamp) {
   lastFrame=stamp;
   const rawDt = clock.getDelta();
   const dt = Math.min(rawDt, 1 / 30);
+  // A dedicated server PC does not need to simulate/render the title scene
+  // while the server dashboard is open.
+  if (['title','select'].includes(state) && online.dialog.open && !online.$('#serverPanel').hidden) return;
   safe('menu.update', () => menu.update(rawDt, resultsShown ? 'results' : state));
 
   const w = world;

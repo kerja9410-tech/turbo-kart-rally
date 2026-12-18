@@ -28,10 +28,8 @@ const game = spawn(process.execPath, ['server.mjs'], { env: { ...process.env, PO
     await page.selectOption('#mode', 'Multiplayer');
     await page.click('.race-btn');
     assert.equal(await page.inputValue('#endpoint'), 'wss://balap.example.com/');
-    assert.equal(await page.locator('#serverSettings').evaluate((e) => e.open), false);
-    await page.locator('#serverSettings summary').click();
     assert(await page.locator('#endpoint').isVisible());
-    console.log('PASS public default, saved loopback migration, optional server settings');
+    console.log('PASS public default, saved loopback migration, one-field server settings');
   } finally {
     await browser?.close();
     game.kill();

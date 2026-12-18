@@ -10,6 +10,13 @@ import { CHARACTERS, ITEMS } from '../src/config.js';
 
 const rooms = new Map();
 const MAX_PLAYERS = 4;
+let privateOnly = false;
+function privateSource(address = '') {
+  const ip = address.replace(/^::ffff:/, '');
+  return ip === '::1' || /^127\./.test(ip) || /^10\./.test(ip) ||
+    /^192\.168\./.test(ip) || /^172\.(1[6-9]|2[0-9]|3[01])\./.test(ip) ||
+    /^169\.254\./.test(ip);
+}
 const server = createServer((req, res) => {
   if (req.url === '/health') return res.end('OK');
   res.writeHead(404).end();
@@ -19,8 +26,12 @@ const sockets = new WebSocketServer({
   path: '/',
   maxPayload: 1536,
   perMessageDeflate: false,
-  verifyClient: ({ origin }) => !origin || /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(origin),
+  verifyClient: ({ origin, req }) => (!privateOnly || privateSource(req.socket.remoteAddress)) &&
+    (!origin || /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(origin)),
 });
+// On a bind failure ws re-emits the HTTP server's error. The actual
+// startMultiplayer promise handles it; the secondary event must not crash.
+sockets.on('error', error => console.warn('Multiplayer socket:', error.code || error.message));
 server.maxConnections = 256;
 
 function send(p, data) {
@@ -290,7 +301,14 @@ setInterval(() => {
     } else if (now >= r.deadline) closeRoom(r, 'Waktu tunggu ruangan habis.');
   }
 }, 1000).unref();
-export function startMultiplayer({ port = Number(process.env.PORT || 4179), host = process.env.HOST || '127.0.0.1' } = {}) {
+export function getRoomStatus() {
+  return [...rooms.values()].map(r => ({
+    code: r.code, phase: r.phase, players: r.players.filter(p => !p.left).length,
+    capacity: MAX_PLAYERS, laps: r.laps,
+  }));
+}
+export function startMultiplayer({ port = Number(process.env.PORT || 4179), host = process.env.HOST || '127.0.0.1', localNetworksOnly = false } = {}) {
+  privateOnly = localNetworksOnly;
   return new Promise((resolveStart, reject) => {
     const failed = (error) => reject(error);
     server.once('error', failed);

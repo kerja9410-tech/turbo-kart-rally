@@ -92,11 +92,16 @@ export class Menu {
         <div class="logo-swoosh"></div>
       </div>
       <div class="press-start">PLAY &nbsp; › &nbsp; ENTER</div>
+      ${this.h.onServer ? '<button class="title-server" type="button">Jadikan PC Ini Server</button>' : ''}
       <div class="title-foot">
         <span>Teluk Surya   /   Indonesia</span>
         <span class="kc">M</span> mute
       </div>`;
-    t.addEventListener('click', () => { if (this.screen === 'title') this._toSelect(); });
+    t.querySelector('.title-server')?.addEventListener('click', e => {
+      e.stopPropagation();
+      this.h.onServer();
+    });
+    t.addEventListener('click', () => { if (this.screen === 'title' && !document.querySelector('#online[open]')) this._toSelect(); });
   }
 
   _buildSelect() {
@@ -138,7 +143,7 @@ export class Menu {
       this._refreshOpts();
       s.querySelector('.race-btn').textContent = this.mode.value === 'Multiplayer' ? 'LOBI' : 'RACE!';
       s.querySelector('#modeHint').textContent = ({
-        Multiplayer: 'Pilih pembalap, lalu buat atau gabung ruangan.',
+        Multiplayer: 'Masukkan alamat server, lalu buat atau gabung ruangan.',
         Manual: 'Drive with WASD or a gamepad.',
         Autopilot: 'AI drives and uses items for you.',
         Endless: 'Unlimited laps. Press B for autopilot.',

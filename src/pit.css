@@ -702,3 +702,20 @@ body:is([data-state='title'], [data-state='paused']) .dock {
 #online .ready { color:#77ffd0 }
 #online output { color:#ffe079; display:block; margin:10px 0; font-size:14px }
 #online footer, #online p { color:#bedaed; font-size:13px; margin-top:8px }
+
+/* Dedicated host controls in the existing multiplayer dialog. */
+#online .host-action { width:100%; color:#0c3056; background:#83ebdc; border-color:#b6fff3; padding:13px; font-size:17px }
+#online .online-separator { margin:17px 0 7px; color:#b0e9ff; font-size:14px; letter-spacing:.035em }
+#online #checkServer { padding:7px 12px; font-size:13px }
+#online .server-status { margin:9px 0; border-radius:13px; padding:14px; background:#233d67; font-size:22px; color:#ffdd8a }
+#online .server-status[data-active="true"] { background:#103b38; color:#90ffcf; border:1px solid #4fcfa2 }
+#online .server-counters { display:flex; gap:12px; margin:14px 0 }
+#online .server-counters div { flex:1; background:#0a2148; border-radius:12px; padding:12px }
+#online .server-counters span { display:block; font-size:25px; color:#fff }
+#online .server-counters small { color:#bedaed; font-size:12px }
+#online #roomDirectory { margin:12px 0; color:#d9eeff; font-size:14px }
+#online #roomRows { max-height:130px; overflow-y:auto; padding-left:20px }
+#online #lanShare, #online #publicAddress { margin:10px 0 7px }
+#online #useLocal { width:100%; margin-top:12px }
+#online .server-actions { justify-content:flex-start; flex-wrap:wrap }
+#online [hidden] { display:none !important }

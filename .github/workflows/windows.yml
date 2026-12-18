@@ -31,6 +31,8 @@ jobs:
         run: node qa/rooms.mjs
       - name: Test Playit UDP, mixed transports and multiple rooms
         run: node qa/playit.mjs
+      - name: Test one-click host and address inference
+        run: node qa/host-controller.mjs
       - name: Build and open Windows app
         run: node desktop/build-windows.mjs
       - name: Verify game and server in portable ZIP
@@ -47,6 +49,8 @@ jobs:
               'resources/app/multiplayer/playit.mjs',
               'resources/app/multiplayer/udp-transport.mjs',
               'resources/app/multiplayer/playit-server.mjs',
+              'resources/app/multiplayer/host-controller.mjs',
+              'resources/app/preload.cjs',
               'resources/app/multiplayer/server.mjs',
               'resources/app/multiplayer/node_modules/ws/package.json',
               'Server/multiplayer/server.mjs', 'Server/multiplayer/package.json',

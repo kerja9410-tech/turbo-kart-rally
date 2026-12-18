@@ -79,11 +79,13 @@ Dari akar source jalankan `node qa/laps.mjs`, `npm ci --prefix multiplayer --ign
 - `node qa/online.cjs` memakai dua profil lokal, gas manual, tiga trigger, Lightning dan Autopilot. PLAYERS=4, COURSE=desa, LAPS=2, ENDPOINT dan DROP=1 merupakan opsi terpisah. Secara default pengujian ini melewati render GPU akhir. CAPTURE=1 menyimpan lobi dan satu frame naga per pemain. SWEEP=1 menguji aktivasi, target dan pembersihan 25 trigger dari pengirim yang bergantian serta pemberitahuan koneksi putus. Gunakan DRAW=1 pada GPU yang mampu untuk render kontinu.
 
 
-## Multiplayer via Playit.gg gratis (Windows 1.2.0)
+## Multiplayer satu klik (Windows 1.3.0)
 
-Server UDP 7777 berjalan otomatis di aplikasi Windows, atau jalankan
-`Server/Start-Playit-Server.cmd` untuk server terpisah.
-Pada PC penyelenggara, aktifkan Playit Agent dengan tunnel UDP menuju
-`127.0.0.1:7777`. Semua pemain pilih **Playit.gg (UDP gratis)** di lobi dan
-masukkan **alamat publik:port** dari dashboard Playit. WebSocket lama tetap ada.
-Lihat [panduan setup Playit](docs/MULTIPLAYER.md#playitgg-gratis-udp--antar-jaringan-tanpa-hosting-berbayar).
+Di PC pusat, buka game lalu klik **Jadikan PC Ini Server**. Salin alamat LAN
+untuk satu jaringan, atau alamat publik Playit (Agent aktif, UDP ke 127.0.0.1:7777)
+untuk lokasi berbeda. Semua host cukup membuka lobi Multiplayer, menempel
+alamat yang sama, lalu membuat atau bergabung menggunakan kode ruangan.
+Tidak perlu CMD. WebSocket lama tetap kompatibel. Satu server dapat memiliki
+banyak room; setiap room maksimal empat pemain.
+
+Lihat [panduan Windows 1.3.0](docs/MULTIPLAYER.md#cara-paling-gampang-windows-130).

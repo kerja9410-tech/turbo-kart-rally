@@ -53,10 +53,10 @@ const dest = join(folder, 'resources/app');
 for (const path of ['index.html', 'src', 'vendor', 'server.mjs', 'LICENSE']) {
   await cp('dist/Blessing-Kart/' + path, join(dest, path), { recursive: true });
 }
-for (const path of ['multiplayer/server.mjs', 'multiplayer/playit.mjs', 'multiplayer/udp-transport.mjs', 'multiplayer/playit-server.mjs', 'multiplayer/package.json', 'multiplayer/node_modules/ws']) {
+for (const path of ['multiplayer/server.mjs', 'multiplayer/playit.mjs', 'multiplayer/udp-transport.mjs', 'multiplayer/playit-server.mjs', 'multiplayer/host-controller.mjs', 'multiplayer/package.json', 'multiplayer/node_modules/ws']) {
   await cp(path, join(dest, path), { recursive: true });
 }
-for (const path of ['package.json', 'desktop.cjs']) await cp('desktop/' + path, join(dest, path));
+for (const path of ['package.json', 'desktop.cjs', 'preload.cjs']) await cp('desktop/' + path, join(dest, path));
 for (const path of ['README.md', 'docs/BLESSFINITY.md', 'docs/MULTIPLAYER.md',
   'docs/screenshots/desa.jpg', 'docs/screenshots/dragon-0.jpg', 'docs/screenshots/dragon-1.jpg']) {
   await cp(path, join(folder, path));
@@ -81,12 +81,12 @@ await writeFile(
     'Buka Trigger studio dan klik Pilih tombol pada trigger yang kamu mau.',
     'Tekan tombol atau pilih dari daftar, lalu Simpan.',
     'Atur Keystroke yang sama di Blessfinity. Fokuskan game dan tunggu GO.',
-    'Aplikasi menjalankan server multiplayer lokal otomatis di port 4179.',
-    'Playit gratis: jalankan game/server di PC penyelenggara dan Playit Agent (UDP 127.0.0.1:7777).',
-    'Pada semua PC pilih Mode Multiplayer > Playit.gg (UDP gratis), isi alamat publik Playit beserta port.',
-    'Server juga dapat dijalankan terpisah lewat Server/Start-Playit-Server.cmd.',
-    'Baca docs/MULTIPLAYER.md untuk detail dan batasan.' ,
-    'Jika server lokal gagal, buka Server/Start-Multiplayer-Server.cmd.',
+    'PC pusat: pada layar awal klik JADIKAN PC INI SERVER. Tunggu SERVER AKTIF.',
+    'Biarkan game/server berjalan. Boleh diminimalkan.',
+    'Satu LAN: salin alamat LAN dari panel server. Jika beda lokasi, biarkan Playit Agent online (UDP 127.0.0.1:7777) dan salin alamat publik Playit.',
+    'PC host lain: pilih Mode Multiplayer > Lobi. Tempel alamat server saja. Buat ruangan atau masukkan kode ruangan.',
+    'Tidak perlu membuka CMD atau memilih protokol. Server hanya dijalankan dari satu PC pusat.',
+    'Lihat docs/MULTIPLAYER.md untuk detail dan batasan.',
     'Baca README.md untuk kontrol game dan docs/BLESSFINITY.md untuk API.',
   ].join('\r\n'),
 );

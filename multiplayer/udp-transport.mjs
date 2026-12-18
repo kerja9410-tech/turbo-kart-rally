@@ -149,7 +149,7 @@ export async function listenUdp({ host = '127.0.0.1', port = 7777, onSession, li
   socket.on('error', close);
   return { address: () => socket.address(), close, get size() { return sessions.size; } };
 }
-export async function connectUdp({ host, port }) {
+export async function connectUdp({ host, port, handshakeTimeout = 8000 }) {
   const socket = createSocket('udp4'), id = randomBytes(16);
   let peer, timer;
   const dispose = () => { clearInterval(timer); try { socket.close(); } catch {} };
@@ -160,7 +160,7 @@ export async function connectUdp({ host, port }) {
     await new Promise((resolve, reject) => {
       let challenge = null, start = Date.now();
       const hello = () => {
-        if (Date.now() - start > 8000) return reject(Error('Tunnel UDP tidak merespons.'));
+        if (Date.now() - start > handshakeTimeout) return reject(Error('Tunnel UDP tidak merespons.'));
         send(packet(id, challenge ? CONNECT : HELLO, 0, 0, 0, challenge || blank));
       };
       socket.on('message', bytes => {

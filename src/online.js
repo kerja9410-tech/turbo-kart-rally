@@ -32,6 +32,10 @@ export class Online {
       </section>
       <section id="confirmExit" hidden>Balapan terus berjalan. Keluar dari pertandingan?
       <div class="pair"><button id="stay">Lanjut</button><button id="quitOnline">Keluar</button></div></section>
+      <section id="error" hidden>
+        <p id="errorHelp"></p>
+        <button class="action" id="retry">Coba lagi</button>
+      </section>
       <output></output>
       <footer>2–4 slot · B untuk Autopilot · Tanpa jeda bersama<br>Trigger dan item eksperimental. Posisi benturan dan efek area bisa berbeda. Skor gift tetap lokal.</footer>`;
     document.body.append(dialog);
@@ -42,6 +46,7 @@ export class Online {
     $('#leave').onclick = () => this.close();
     $('#stay').onclick = () => dialog.close();
     $('#quitOnline').onclick = () => quit();
+    $('#retry').onclick = () => this.connect(this.attempt || 'create');
     dialog.oncancel = (e) => {
       e.preventDefault();
       if (this.world) dialog.close();
@@ -85,13 +90,18 @@ export class Online {
   }
   fail(message) {
     const racing = !!this.loading || !!this.world;
+    const endpoint = this.$('#endpoint').value.trim();
     this.close();
     if (racing) this.quit();
     this.panel('error');
     this.status(message);
+    this.$('#errorHelp').textContent = endpoint.includes('127.0.0.1') || endpoint.includes('localhost')
+      ? `Alamat ${endpoint} hanya untuk komputer ini. Di ZIP Windows, buka Server → Start-Multiplayer-Server.cmd, lalu coba lagi. Node.js perlu terpasang.`
+      : `Periksa apakah server di ${endpoint} sedang berjalan dan semua pemain memakai alamat yang sama.`;
     this.$('#leave').focus();
   }
   connect(type) {
+    this.attempt = type;
     const $ = this.$,
       code = $('#code').value.trim();
     if (type === 'join' && !/^\d{6}$/.test(code)) return this.status('Masukkan kode 6 angka.');
@@ -137,7 +147,7 @@ export class Online {
     };
     ws.onclose = (e) => {
       if (ws !== this.socket) return;
-      if (!this.done) this.fail(e.reason || 'Koneksi terputus. Cek alamat dan server multiplayer.');
+      if (!this.done) this.fail(e.reason || 'Server multiplayer tidak dapat dihubungi atau koneksi terputus.');
     };
   }
   send(type, data = {}) {

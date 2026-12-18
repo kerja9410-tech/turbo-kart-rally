@@ -4,6 +4,8 @@ Teluk Surya (2,12 km) dan Desa Padi Emas (3,41 km) · Indonesia
 
 **[Panduan multiplayer dan server](docs/MULTIPLAYER.md)** · Dua hingga empat slot. Pilih pembalap, Mode → Multiplayer → Lobi. Semua pemain perlu alamat server yang sama dan kode ruangan. Belum ada server publik bawaan.
 
+Jika lobi menampilkan **Koneksi terputus** pada Windows, pasang Node.js 24 lalu jalankan `Server/Start-Multiplayer-Server.cmd` dari ZIP yang telah diekstrak. Pertahankan jendela terminal server tetap terbuka. Alamat `ws://127.0.0.1:4179` hanya berlaku untuk permainan pada komputer yang sama.
+
 [Lihat lintasan desa](docs/screenshots/desa.jpg) · [Dragon Attack dari kamera P1](docs/screenshots/dragon-0.jpg) · [Kamera P2](docs/screenshots/dragon-1.jpg)
 
 ## Aplikasi Windows x64

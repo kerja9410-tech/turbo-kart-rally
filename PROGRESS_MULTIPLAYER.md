@@ -36,3 +36,9 @@ DRAW=1 node qa/courses.cjs lulus dengan Chromium dan simulasi dipercepat 30 lang
 - SWEEP=1 node qa/online.cjs lulus. Kedua profil bergantian memicu S01–S10, D01–D10 dan C01–C05 melalui Studio, masing-masing 1,2 detik. Diperiksa nama objek dalam scene, kesamaan indeks target, penghapusan objek dan pemberitahuan ketika socket ditutup. Hanya S01, S06 dan C01 yang diperiksa perubahan kondisi mobilnya secara khusus. Gambar naga memakai dua kamera dari uji terpisah.
 - Uji ulang qa/courses.cjs dengan detail akhir lulus. Uji tambahan versi tanpa modifikasi di Chromium WebGL perangkat lunak mencapai GO dan mengemudi di Desa tanpa galat. Sampel pendek enam frame sekitar 1,87 FPS di Low pada mesin virtual dua CPU. Render di sini terlalu lambat untuk mengukur pengalaman pengguna GPU. Hasil gambar di docs/screenshots/desa.jpg dan sawah.jpg.
 - Lanjutkan dengan uji di dua lokasi menggunakan WSS setelah izin hosting, Windows dengan GPU dan Blessfinity nyata, beban siaran, kombinasi efek, latensi dan validasi tabrakan. Tidak ada pemasangan server publik, pembelian atau akun baru.
+
+## Perbaikan pesan koneksi
+- Pemain Windows melaporkan lobi menampilkan “Koneksi terputus”. Reproduksi dengan server multiplayer mati berhasil.
+- Lobi kini menampilkan alamat yang gagal, petunjuk menjalankan server lokal, dan tombol Coba lagi.
+- ZIP Windows menambahkan `Server/Start-Multiplayer-Server.cmd` yang memeriksa Node.js, memasang `ws` saat pertama kali diperlukan, lalu menjalankan server. Panduan dan pemeriksaan isi ZIP di workflow diperbarui.
+- Tes Chromium lokal melewati urutan server mati → pesan bantuan → server hidup dan `/health` OK → Coba lagi → kode ruangan tampil. Lulus. Build Windows baru perlu diperiksa melalui Actions.

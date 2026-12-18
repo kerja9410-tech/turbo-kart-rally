@@ -43,7 +43,8 @@ jobs:
               'resources/app/src/online.js', 'resources/app/src/village.js',
               'Server/multiplayer/server.mjs', 'Server/multiplayer/package.json',
               'Server/multiplayer/package-lock.json', 'Server/src/config.js',
-              'Server/src/catalog.mjs', 'Server/src/courses.mjs'
+              'Server/src/catalog.mjs', 'Server/src/courses.mjs',
+              'Server/Start-Multiplayer-Server.cmd'
             )) {
               if ($paths -notcontains "Blessing-Kart-Windows-x64/$entry") {
                 throw "Missing $entry"

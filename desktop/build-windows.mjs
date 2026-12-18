@@ -61,6 +61,7 @@ for (const path of ['multiplayer/server.mjs','multiplayer/package.json','multipl
   'src/config.js','src/catalog.mjs','src/courses.mjs','LICENSE']) {
   await cp(path,join(folder,'Server',path),{recursive:true});
 }
+await cp('desktop/Start-Multiplayer-Server.cmd', join(folder, 'Server/Start-Multiplayer-Server.cmd'));
 await writeFile(
   join(folder, 'MULAI DI SINI.txt'),
   [
@@ -71,6 +72,7 @@ await writeFile(
     'Tekan tombol atau pilih dari daftar, lalu Simpan.',
     'Atur Keystroke yang sama di Blessfinity. Fokuskan game dan tunggu GO.',
     'Multiplayer memerlukan server terpisah. Baca docs/MULTIPLAYER.md.',
+    'Untuk tes di komputer ini, buka Server/Start-Multiplayer-Server.cmd.',
     'Baca README.md untuk kontrol game dan docs/BLESSFINITY.md untuk API.',
   ].join('\r\n'),
 );

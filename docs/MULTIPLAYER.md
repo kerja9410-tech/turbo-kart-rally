@@ -16,6 +16,8 @@
 
 **Server multiplayer** cukup dijalankan satu kali per kelompok. Pasang Node.js 24 LTS dan npm di komputer penyelenggara. Buka terminal di akar source atau dalam folder **Server** dari ZIP Windows. Jalankan dua perintah berikut.
 
+Untuk tes cepat pada satu komputer Windows, buka `Server/Start-Multiplayer-Server.cmd` dari ZIP yang telah diekstrak. Jendela terminal akan memasang komponen server saat pertama kali dibuka. Internet diperlukan untuk pemasangan pertama. Biarkan jendela tersebut terbuka selama bermain. Lalu pilih `ws://127.0.0.1:4179` di lobi. Jika muncul pesan **Koneksi terputus**, periksa jendela terminal dan buka `http://127.0.0.1:4179/health` pada komputer yang sama. Respons `OK` menandakan server berjalan.
+
 ```sh
 npm ci --prefix multiplayer --ignore-scripts
 node multiplayer/server.mjs

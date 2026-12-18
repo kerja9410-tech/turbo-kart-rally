@@ -82,26 +82,33 @@ export function createHostController({ roomPort = 4179, udpPort = 7777 } = {}) {
   });
   async function run() {
     warning = ''; external = false; udpReady = false; active = false;
-    try {
-      roomServer = await startMultiplayer({port:roomPort, host:'0.0.0.0', localNetworksOnly:true});
-    } catch (e) {
-      if (e.code !== 'EADDRINUSE' || !(await probeWs(local)).ok) {
-        warning = 'Server gagal dimulai. Port 4179 dipakai aplikasi lain.';
-        return status();
+    // Windows can permit an overlapping wildcard and loopback socket on
+    // the same port. Probe first, BEFORE binding, to avoid a split room DB.
+    external = (await probeWs(local)).ok;
+    if (!external) {
+      try {
+        roomServer = await startMultiplayer({port:roomPort, host:'0.0.0.0', localNetworksOnly:true});
+      } catch (e) {
+        if (e.code !== 'EADDRINUSE' || !(await probeWs(local)).ok) {
+          warning = 'Server gagal dimulai. Port 4179 dipakai aplikasi lain.';
+          return status();
+        }
+        external = true;
       }
-      // A previous dedicated Blessing Kart server is already listening.
-      // Reuse it; do not terminate processes or create a second room database.
-      external = true;
     }
     active = true;
-    try {
-      relay = await startPlayitRelay({port:udpPort, host:'127.0.0.1', roomPort});
-    } catch (e) {
-      if (e.code !== 'EADDRINUSE') warning = 'Port UDP tidak dapat dibuka. LAN masih dapat digunakan.';
-      // An older dedicated server may already own the UDP port.
+    // A previously started dedicated relay may already own the UDP port.
+    // Use a successful protocol ping rather than depending on bind errors.
+    udpReady = (await probeUdp({host:'127.0.0.1',port:udpPort}, 1000)).ok;
+    if (!udpReady) {
+      try {
+        relay = await startPlayitRelay({port:udpPort, host:'127.0.0.1', roomPort});
+      } catch (e) {
+        if (e.code !== 'EADDRINUSE') warning = 'Port UDP tidak dapat dibuka.';
+      }
+      udpReady = (await probeUdp({host:'127.0.0.1',port:udpPort}, 1800)).ok;
     }
-    udpReady = (await probeUdp({host:'127.0.0.1',port:udpPort}, 1800)).ok;
-    if (!udpReady) warning = 'Server room aktif, tetapi UDP Playit belum dapat dihubungi. LAN masih dapat digunakan.';
+    if (!udpReady) warning = 'Server room lokal aktif, tetapi UDP Playit belum dapat dihubungi.';
     if (external) warning = (warning ? warning + ' ' : '') +
       'Server lama yang aktif digunakan bersama. Biarkan server lama tetap terbuka.';
     return status();

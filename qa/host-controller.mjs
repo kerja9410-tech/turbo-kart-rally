@@ -33,7 +33,7 @@ if (process.argv[2] === 'reuse') {
     controller.close();
     assert((await checkServer('127.0.0.1:7777')).ok, 'must not terminate external server');
     console.log('PASS · previous dedicated server reused without port conflict');
-  } finally { controller.close(); old.kill(); await once(old,'exit'); }
+  } finally { controller.close(); if(old.exitCode===null) { old.kill(); await once(old,'exit'); } }
 } else {
   const controller=createHostController();
   const clients=[];

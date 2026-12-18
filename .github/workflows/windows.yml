@@ -41,6 +41,8 @@ jobs:
             foreach ($entry in @(
               'Blessing Kart Racing.exe', 'docs/MULTIPLAYER.md',
               'resources/app/src/online.js', 'resources/app/src/village.js',
+              'resources/app/multiplayer/server.mjs',
+              'resources/app/multiplayer/node_modules/ws/package.json',
               'Server/multiplayer/server.mjs', 'Server/multiplayer/package.json',
               'Server/multiplayer/package-lock.json', 'Server/src/config.js',
               'Server/src/catalog.mjs', 'Server/src/courses.mjs',

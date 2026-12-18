@@ -96,7 +96,7 @@ export class Online {
     this.panel('error');
     this.status(message);
     this.$('#errorHelp').textContent = endpoint.includes('127.0.0.1') || endpoint.includes('localhost')
-      ? `Alamat ${endpoint} hanya untuk komputer ini. Di ZIP Windows, buka Server → Start-Multiplayer-Server.cmd, lalu coba lagi. Node.js perlu terpasang.`
+      ? `Alamat ${endpoint} hanya untuk komputer ini. Tutup lalu buka lagi game Windows. Jika tetap gagal, periksa port 4179 atau jalankan Server → Start-Multiplayer-Server.cmd.`
       : `Periksa apakah server di ${endpoint} sedang berjalan dan semua pemain memakai alamat yang sama.`;
     this.$('#leave').focus();
   }

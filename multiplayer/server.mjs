@@ -1,6 +1,8 @@
 // Ephemeral rooms. This process has no access to the local Blessfinity API.
 import { createServer } from 'node:http';
 import { randomInt } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
 import { WebSocketServer, WebSocket } from 'ws';
 import { courses, validLaps, boxOffsets, boxRespawn } from '../src/courses.mjs';
 import { validate } from '../src/catalog.mjs';
@@ -283,6 +285,30 @@ setInterval(() => {
     } else if (now >= r.deadline) closeRoom(r, 'Waktu tunggu ruangan habis.');
   }
 }, 1000).unref();
-server.listen(Number(process.env.PORT || 4179), process.env.HOST || '127.0.0.1', () => {
-  console.log('Blessing Kart multiplayer', server.address());
-});
+export function startMultiplayer({ port = Number(process.env.PORT || 4179), host = process.env.HOST || '127.0.0.1' } = {}) {
+  return new Promise((resolveStart, reject) => {
+    const failed = (error) => reject(error);
+    server.once('error', failed);
+    server.listen(port, host, () => {
+      server.off('error', failed);
+      console.log('Blessing Kart multiplayer', server.address());
+      resolveStart(server);
+    });
+  });
+}
+
+export function stopMultiplayer() {
+  for (const client of sockets.clients) client.terminate();
+  sockets.close();
+  server.close();
+  server.closeAllConnections();
+}
+
+// A hosted server runs this file directly. The Windows game imports it and
+// starts its own loopback room server without opening the Blessfinity API.
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  startMultiplayer().catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  });
+}

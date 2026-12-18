@@ -43,3 +43,8 @@ DRAW=1 node qa/courses.cjs lulus dengan Chromium dan simulasi dipercepat 30 lang
 - ZIP Windows menambahkan `Server/Start-Multiplayer-Server.cmd` yang memeriksa Node.js, memasang `ws` saat pertama kali diperlukan, lalu menjalankan server. Panduan dan pemeriksaan isi ZIP di workflow diperbarui.
 - Tes Chromium lokal melewati urutan server mati → pesan bantuan → server hidup dan `/health` OK → Coba lagi → kode ruangan tampil. Lulus. Build Windows baru perlu diperiksa melalui Actions.
 - Windows Actions untuk commit `4cde9b1` berhasil pada run 50261694013. Pembukaan aplikasi tersembunyi, pemeriksaan file peluncur dalam ZIP dan upload artifact lulus. File `.cmd` belum dicoba langsung pada PC pengguna.
+
+## Server ruangan otomatis pada aplikasi Windows
+- Pengguna masih melaporkan kesalahan koneksi dengan alamat default `ws://127.0.0.1:4179`. Penyebab pastinya di PC pengguna belum dapat dipastikan dari foto. Alur yang mengharuskan membuka peluncur server terpisah terlalu mudah terlewat.
+- Aplikasi Electron sekarang mencoba menjalankan server ruangan yang dibundel pada loopback port 4179 saat membuka game. Server game dan Blessfinity tetap pada port 4178. Server ruangan khusus tetap dapat dijalankan untuk LAN atau internet.
+- Peluncur `.cmd` tetap tersedia sebagai cadangan. Build Windows sekarang membundel pustaka `ws` untuk server ruangan internal. Perlu uji Windows Actions dan percobaan langsung pada PC pengguna. Alamat loopback belum memberi akses dari internet.

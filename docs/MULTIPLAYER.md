@@ -3,20 +3,20 @@
 ## Mulai di Windows
 
 1. Buka [Actions](https://github.com/kerja9410-tech/turbo-kart-rally/actions/workflows/windows.yml), pilih run **Build Blessing Kart for Windows** yang sukses di cabang **blessing-online**. Cocokkan commit antarpemain. Unduh **Blessing-Kart-Windows-x64.zip** dari **Artifacts**. GitHub mungkin meminta login. Artifact bisa kedaluwarsa.
-2. Ekstrak semuanya, buka **Blessing Kart Racing.exe**. Simpan file pendamping di folder yang sama. Game offline tidak perlu server multiplayer atau instalasi Node.
+2. Ekstrak semuanya, buka **Blessing Kart Racing.exe**. Simpan file pendamping di folder yang sama. Aplikasi menyalakan server ruangan lokal otomatis. Bermain pada satu komputer tidak memerlukan instalasi Node.
 3. Tekan Enter. Pilih pembalap dan bodi. Untuk offline pilih Track dan 1–10 pada LAPS, lalu Race. Endless tetap tanpa batas. Teluk Surya sekitar 2,12 km dan Desa Padi Emas sekitar 3,41 km.
 4. Untuk bermain bersama pilih **Mode → Multiplayer → Lobi**. Masukkan alamat server di layar lobi. Alamat disimpan di profil lokal. Masukkan hanya alamat dari penyelenggara tepercaya, tanpa token atau kata sandi.
 5. Pemain pertama klik **Buat ruangan** dan bagikan enam angka secara pribadi. Pemain lain pakai server yang sama, isi kode dan klik **Gabung**. Nomor P1–P4 mengikuti urutan daftar, termasuk bila karakter sama.
 6. Pemilik memilih lintasan dan lap di lobi. Perubahan pilihan menghapus status siap. Semua orang termasuk pemilik klik **Siap**. Setelah minimal dua orang siap dan tidak ada yang menunggu, pemilik klik **Mulai balapan**. Game menunggu semua klien memuat lalu menghitung mundur.
 7. Pakai WASD atau panah. Tekan B setelah GO untuk Autopilot. Esc atau P membuka pilihan keluar sambil balapan terus berjalan. Pertahankan jendela aktif. Sesudah finis tunggu tabel bersama lalu pilih Main Menu. Buat kode baru untuk pertandingan berikutnya.
 
-## Menjalankan dua program terpisah
+## Server lokal dan server internet
 
-**Game** berjalan di tiap komputer. Versi Windows menjalankan server lokal internal pada 127.0.0.1 port 4178. Untuk versi browser dari source jalankan `node server.mjs` di akar proyek dan buka http://127.0.0.1:4177/. Server ini juga menangani API Blessfinity pribadi. Jangan buka port 4177 atau 4178 ke internet, jangan meneruskan API atau token ke layanan hosting.
+**Game** berjalan di tiap komputer. Versi Windows menjalankan server game dan Blessfinity lokal pada 127.0.0.1 port 4178 serta server ruangan lokal pada port 4179. Untuk versi browser dari source jalankan `node server.mjs` di akar proyek dan buka http://127.0.0.1:4177/. Server game juga menangani API Blessfinity pribadi. Jangan buka port 4177 atau 4178 ke internet, jangan meneruskan API atau token ke layanan hosting.
 
-**Server multiplayer** cukup dijalankan satu kali per kelompok. Pasang Node.js 24 LTS dan npm di komputer penyelenggara. Buka terminal di akar source atau dalam folder **Server** dari ZIP Windows. Jalankan dua perintah berikut.
+**Server multiplayer khusus** diperlukan bila komputer pemain lain berada di jaringan berbeda atau server harus dapat diakses dari LAN. Jalankan satu server yang dapat dijangkau semua pemain. Pasang Node.js 24 LTS dan npm di komputer penyelenggara. Buka terminal di akar source atau dalam folder **Server** dari ZIP Windows. Jalankan dua perintah berikut.
 
-Untuk tes cepat pada satu komputer Windows, buka `Server/Start-Multiplayer-Server.cmd` dari ZIP yang telah diekstrak. Jendela terminal akan memasang komponen server saat pertama kali dibuka. Internet diperlukan untuk pemasangan pertama. Biarkan jendela tersebut terbuka selama bermain. Lalu pilih `ws://127.0.0.1:4179` di lobi. Jika muncul pesan **Koneksi terputus**, periksa jendela terminal dan buka `http://127.0.0.1:4179/health` pada komputer yang sama. Respons `OK` menandakan server berjalan.
+Untuk tes cepat pada satu komputer Windows, buka game lalu pilih `ws://127.0.0.1:4179` di lobi. Bila muncul pesan **Koneksi terputus**, tutup dan buka kembali game. Cek `http://127.0.0.1:4179/health` pada komputer yang sama. Respons `OK` menandakan server berjalan. Jika server lokal tetap gagal, `Server/Start-Multiplayer-Server.cmd` dapat menjalankannya secara terpisah. Peluncur ini membutuhkan Node.js dan internet saat memasang komponen pertama kali.
 
 ```sh
 npm ci --prefix multiplayer --ignore-scripts
@@ -25,8 +25,8 @@ node multiplayer/server.mjs
 
 Perintah pertama mengunduh pustaka ws sesuai lockfile dan perlu internet saat pemasangan. Biarkan terminal kedua program tetap terbuka. Ctrl+C menghentikan server dan menghapus ruangan. Cek http://127.0.0.1:4179/health untuk respons OK.
 
-- **Satu PC** — gunakan alamat lobi `ws://127.0.0.1:4179` dan dua jendela browser yang terlihat berdampingan. Alternatifnya buka satu aplikasi Windows dan satu browser. Electron membatasi satu instance. Browser dapat memperlambat tab tersembunyi.
-- **LAN tepercaya** — di PowerShell set `$env:HOST="0.0.0.0"` sebelum menjalankan server multiplayer, lalu izinkan TCP 4179 hanya di jaringan privat. Gunakan IP LAN komputer itu, misalnya `ws://192.168.1.20:4179`. Setiap pemain tetap membuka game lokal sendiri.
+- **Satu PC** — buka satu aplikasi Windows dan satu browser di `http://127.0.0.1:4178/`, lalu gunakan alamat lobi `ws://127.0.0.1:4179` pada keduanya. Electron membatasi satu instance. Browser dapat memperlambat tab tersembunyi.
+- **LAN tepercaya** — di PowerShell set `$env:HOST="0.0.0.0"` sebelum menjalankan server multiplayer, lalu izinkan TCP 4179 hanya di jaringan privat. Jika server khusus dan game berjalan di PC yang sama, mulai server khusus lebih dulu agar port 4179 tersedia. Setelah itu buka game. Gunakan IP LAN komputer server, misalnya `ws://192.168.1.20:4179`. Setiap pemain tetap membuka game lokal sendiri.
 - **Internet** — alamat 127.0.0.1 selalu menunjuk komputer masing-masing. **Kode ruangan hanya berlaku di satu server aktif**. Kode tidak membuat server lokal dapat diakses teman dari luar jaringan.
 
 ## Memasang server internet

@@ -1,6 +1,12 @@
 @echo off
 setlocal
 cd /d "%~dp0"
+curl.exe -fsS --max-time 2 http://127.0.0.1:4179/health >nul 2>nul
+if not errorlevel 1 (
+  echo Server multiplayer lokal sudah berjalan. Kembali ke game dan klik Coba lagi.
+  pause
+  exit /b 0
+)
 where node >nul 2>nul
 if errorlevel 1 (
   echo Node.js belum ditemukan. Pasang Node.js 24, lalu buka file ini lagi.

@@ -4,15 +4,15 @@ Teluk Surya (2,12 km) dan Desa Padi Emas (3,41 km) · Indonesia
 
 **[Panduan multiplayer dan server](docs/MULTIPLAYER.md)** · Dua hingga empat slot. Pilih pembalap, Mode → Multiplayer → Lobi. Semua pemain perlu alamat server yang sama dan kode ruangan. Belum ada server publik bawaan.
 
-Jika lobi menampilkan **Koneksi terputus** pada Windows, pasang Node.js 24 lalu jalankan `Server/Start-Multiplayer-Server.cmd` dari ZIP yang telah diekstrak. Pertahankan jendela terminal server tetap terbuka. Alamat `ws://127.0.0.1:4179` hanya berlaku untuk permainan pada komputer yang sama.
+Versi Windows menjalankan server multiplayer lokal di `ws://127.0.0.1:4179` saat aplikasi dibuka. Jika lobi menampilkan **Koneksi terputus**, tutup lalu buka game dan cek `http://127.0.0.1:4179/health`. Jika masih gagal, jalankan `Server/Start-Multiplayer-Server.cmd` sebagai cadangan. Alamat lokal ini hanya berlaku untuk permainan pada komputer yang sama.
 
 [Lihat lintasan desa](docs/screenshots/desa.jpg) · [Dragon Attack dari kamera P1](docs/screenshots/dragon-0.jpg) · [Kamera P2](docs/screenshots/dragon-1.jpg)
 
 ## Aplikasi Windows x64
 
-Ekstrak seluruh isi **Blessing-Kart-Windows-x64.zip**. Buka **Blessing Kart Racing.exe** di dalam folder hasil ekstraksi. Biarkan semua file pendamping di folder yang sama. Aplikasi sudah menyertakan runtime dan server lokal di 127.0.0.1 port 4178. Menutup aplikasi menghentikan server itu. Pengaturan aplikasi terpisah dari profil browser.
+Ekstrak seluruh isi **Blessing-Kart-Windows-x64.zip**. Buka **Blessing Kart Racing.exe** di dalam folder hasil ekstraksi. Biarkan semua file pendamping di folder yang sama. Aplikasi menyertakan server game dan Blessfinity lokal di 127.0.0.1 port 4178 serta server ruangan lokal di port 4179. Menutup aplikasi menghentikan keduanya. Pengaturan aplikasi terpisah dari profil browser.
 
-GitHub Actions menjalankan **Build Blessing Kart for Windows** saat kode masuk ke branch blessing-online, blessing atau main. Di tab **Actions**, buka run sukses untuk cabang dan commit yang diinginkan, lalu unduh ZIP pada bagian **Artifacts**. Gunakan build dari blessing-online untuk fitur ini sebelum digabung ke blessing. Untuk membuat ZIP sendiri, jalankan `node desktop/build-windows.mjs` dari akar source di Windows x64 dengan Node 24. Build pertama mengunduh runtime Electron, memverifikasi SHA-256 dan menguji pembukaan jendela game secara tersembunyi.
+GitHub Actions menjalankan **Build Blessing Kart for Windows** saat kode masuk ke branch blessing-online, blessing atau main. Di tab **Actions**, buka run sukses untuk cabang dan commit yang diinginkan, lalu unduh ZIP pada bagian **Artifacts**. Gunakan build dari blessing-online untuk fitur ini sebelum digabung ke blessing. Untuk membuat ZIP sendiri di Windows x64 dengan Node 24, jalankan `npm ci --prefix multiplayer --ignore-scripts` lalu `node desktop/build-windows.mjs` dari akar source. Build pertama mengunduh runtime Electron, memverifikasi SHA-256 dan menguji pembukaan jendela game secara tersembunyi.
 
 ## Versi browser
 

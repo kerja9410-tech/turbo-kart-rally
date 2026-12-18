@@ -3,9 +3,11 @@ import { courses, validLaps } from './courses.mjs';
 import { bus } from './events.js';
 import { Queue } from './catalog.mjs';
 import { playEffect } from './play.js';
+import { PUBLIC_MULTIPLAYER_URL } from './public-endpoint.mjs';
 
 const courseOptions = courses.map((c) => `<option value="${c.id}">${c.name} · ${c.km} km</option>`).join('');
 const lapOptions = Array.from({ length: 10 }, (_, i) => `<option>${i + 1}</option>`).join('');
+const publicServer = /^wss:\/\/[^/]+\/?$/.test(PUBLIC_MULTIPLAYER_URL);
 
 export class Online {
   constructor(start, quit, hud, audio) {
@@ -18,8 +20,12 @@ export class Online {
     dialog.innerHTML = `
       <header>Multiplayer <button id="leave">Keluar</button></header>
       <section id="entry">
-        <label>Server multiplayer<input id="endpoint" value="ws://127.0.0.1:4179" maxlength="240" spellcheck="false"></label>
-        <p>Semua pemain harus memakai alamat server yang sama. 127.0.0.1 berarti komputer masing-masing; kode dari komputer lain tidak bisa dipakai di alamat ini.</p>
+        ${publicServer ? '<p>Server online bawaan · Buat ruangan atau masukkan kode.</p>' : ''}
+        <details id="serverSettings" ${publicServer ? '' : 'open'}>
+          <summary>Alamat server ${publicServer ? '(opsional)' : ''}</summary>
+          <label>Server multiplayer<input id="endpoint" value="${publicServer ? PUBLIC_MULTIPLAYER_URL : 'ws://127.0.0.1:4179'}" maxlength="240" spellcheck="false"></label>
+          <p>Semua pemain harus memakai server yang sama. 127.0.0.1 hanya berlaku di komputer ini.</p>
+        </details>
         <button class="action" id="create">Buat ruangan</button>
         <div class="pair"><input aria-label="Kode ruangan" id="code" placeholder="Kode 6 angka" maxlength="6" inputmode="numeric"><button id="enter">Gabung</button></div>
       </section>
@@ -41,7 +47,9 @@ export class Online {
     document.body.append(dialog);
     const $ = (this.$ = (s) => dialog.querySelector(s));
     try {
-      $('#endpoint').value = localStorage.bkrServer || $('#endpoint').value;
+      const saved = localStorage.bkrServer;
+      if (saved && (!publicServer || !/^ws:\/\/(127\.0\.0\.1|localhost):4179\/?$/.test(saved)))
+        $('#endpoint').value = saved;
     } catch {}
     $('#leave').onclick = () => this.close();
     $('#stay').onclick = () => dialog.close();

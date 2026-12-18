@@ -33,7 +33,7 @@ Perintah pertama mengunduh pustaka ws sesuai lockfile dan perlu internet saat pe
 
 ## Memasang server internet
 
-Belum ada endpoint publik yang disediakan. Setelah pemilik menyetujui hosting, gunakan layanan web Node yang mendukung koneksi WebSocket jangka panjang dan TLS, atau VPS. Contoh pengaturan untuk layanan web terkelola seperti Render berikut memakai akar repo cabang blessing-online atau isi folder Server saja.
+Endpoint publik belum aktif. Berkas `render.yaml` di akar repo menyiapkan satu layanan web Render dengan paket gratis untuk uji awal. Pilih cabang `blessing-online` saat menghubungkan repositori. Layanan gratis dapat tidur saat sepi, memiliki batas sumber daya dan tidak cocok dijanjikan selalu aktif. Jangan naik ke paket berbayar tanpa persetujuan pemilik. Setelah layanan aktif, uji `/health` serta dua klien dari alamat internet berbeda sebelum alamat WSS dimasukkan sebagai bawaan build Windows. Alternatifnya gunakan layanan web Node yang mendukung koneksi WebSocket jangka panjang dan TLS, atau VPS. Pengaturan berikut memakai akar repo cabang blessing-online atau isi folder Server saja.
 
 | Pengaturan | Nilai |
 |---|---|

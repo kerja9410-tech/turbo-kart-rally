@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: blessing-kart-multiplayer
+    runtime: node
+    plan: free
+    buildCommand: npm ci --prefix multiplayer --ignore-scripts
+    startCommand: node multiplayer/server.mjs
+    healthCheckPath: /health
+    envVars:
+      - key: HOST
+        value: 0.0.0.0

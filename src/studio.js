@@ -142,7 +142,7 @@ export function Studio(graphics, getWorld, getState, audio, pause) {
     if (!pane.hidden)
       $('#notice').textContent =
         getState() === 'racing'
-          ? 'Test previews run on the track.'
+          ? getWorld()?.online ? 'Online · Efek dikirim ke ruangan. Benturan dan efek area dapat berbeda. Reset lokal saja.' : 'Test previews run on the track.'
           : 'Start a race to preview effects. Press T to hide.';
   };
   $('#closeStudio').onclick = toggle;

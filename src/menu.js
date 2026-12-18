@@ -1,4 +1,5 @@
 // Title screen, character select (with difficulty / laps options + controls help), pause menu, gamepad navigation.
+import { courses } from './courses.mjs';
 import { bus } from './events.js';
 import { CHARACTERS, GAME_TITLE } from './config.js';
 
@@ -105,10 +106,10 @@ export class Menu {
       <div class="sel-body">
         <div class="sel-grid"></div>
 <div class="race-config"><strong>Race setup</strong>
-<label>Mode<select id="mode"><option>Manual</option><option>Autopilot</option><option>Endless</option><option>TikTok Interactive</option></select></label>
+<label>Mode<select id="mode"><option>Manual</option><option>Autopilot</option><option>Endless</option><option>TikTok Interactive</option><option>Multiplayer</option></select></label>
 <label>Garage<select id="kit"><option>Classic</option><option>Sprint</option><option>Rally</option></select></label>
-<label>Track<select id="track"><option>Teluk Surya</option></select></label>
-<small>INDONESIA &nbsp; / &nbsp; 2.1 KM</small><p id="modeHint"></p></div>
+<label>Track<select id="track">${courses.map(c=>`<option value="${c.id}">${c.name}</option>`).join('')}</select></label>
+<small id="distance"></small><p id="modeHint"></p></div>
         <div class="sel-side">
           <div class="preview">
             <div class="pv-portrait"><img alt=""><span class="pv-initial"></span></div>
@@ -127,7 +128,11 @@ export class Menu {
       </div>
       <div class="controls-help">${CONTROLS_HTML}</div>`;
     this.mode=s.querySelector('#mode');this.kit=s.querySelector('#kit');
-this.mode.onchange=()=>{this._refreshOpts();s.querySelector('#modeHint').textContent=({Manual:'Drive with WASD or a gamepad.',Autopilot:'AI drives and uses items for you.',Endless:'Unlimited laps. Press B for autopilot.','TikTok Interactive':'Autopilot on. Connect Blessfinity in the studio.'})[this.mode.value]};
+this.track=s.querySelector('#track');
+    this.track.onchange=()=>{s.querySelector('#distance').textContent='INDONESIA  /  '+courses[this.track.selectedIndex].km+' KM'};
+    this.track.onchange();
+    this.mode.onchange=()=>{this._refreshOpts();
+    s.querySelector('.race-btn').textContent=this.mode.value==='Multiplayer'?'LOBI':'RACE!';s.querySelector('#modeHint').textContent=({Multiplayer:'Buat atau gabung ruang online. Pilih pembalap dulu.',Manual:'Drive with WASD or a gamepad.',Autopilot:'AI drives and uses items for you.',Endless:'Unlimited laps. Press B for autopilot.','TikTok Interactive':'Autopilot on. Connect Blessfinity in the studio.'})[this.mode.value]};
 this.kit.onchange=()=>this._refreshPreview();
 const grid = s.querySelector('.sel-grid');
     this.cards = CHARACTERS.map((ch, i) => {
@@ -208,7 +213,7 @@ const grid = s.querySelector('.sel-grid');
   }
   hideAll() { this.screen = null; this._showOnly(null); }
   get settings() {
-    return { format:this.mode.value,kit:this.kit.value, characterIndex: this.charIndex, difficulty: DIFFS[this.diffIndex], laps: LAPS[this.lapsIndex] };
+    return { course:this.track.value,format:this.mode.value,kit:this.kit.value, characterIndex: this.charIndex, difficulty: DIFFS[this.diffIndex], laps: LAPS[this.lapsIndex] };
   }
 
   _toSelect() { bus.emit('ui:confirm'); this.showSelect(); this.h.onScreen && this.h.onScreen('select'); }
@@ -261,7 +266,7 @@ const grid = s.querySelector('.sel-grid');
     v.classList.remove('bump'); void v.offsetWidth; v.classList.add('bump');
   }
   _start() {
-    if (this.screen !== 'select') return;
+    if (this.screen !== 'select' || document.querySelector('#online[open]')) return;
     try { localStorage.setItem('tkr-settings', JSON.stringify({ charIndex: this.charIndex, diffIndex: this.diffIndex, laps: LAPS[this.lapsIndex] })); } catch (e) { /* ignore */ }
     bus.emit('ui:confirm');
     this.h.onStart && this.h.onStart(this.settings);
@@ -284,6 +289,7 @@ const grid = s.querySelector('.sel-grid');
 
   // ------------------------------------------------------------------ input
   _key(e) {
+    if (document.querySelector('#online[open]')) return;
     const c = e.code;
     const isEnter = c === 'Enter' || c === 'NumpadEnter' || c === 'Space';
     if (this.screen === 'title') {

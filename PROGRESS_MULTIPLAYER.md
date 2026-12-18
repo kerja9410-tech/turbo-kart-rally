@@ -11,3 +11,6 @@ Menu kini 1–10, default 3, migrasi indeks pilihan lama ke nilai lap. Tes node 
 
 ## Server
 Server Node + ws dibatasi 4 pemain/ruang, 45 pesan/detik/socket, 1536 byte/pesan. node qa/rooms.mjs lulus dengan empat koneksi WebSocket sintetis, menolak yang kelima, memeriksa pengaturan, siap, jam mulai, checkpoint, pesan C01, satu putus dan hasil identik. Belum menunjukkan empat game berjalan. Server lokal Blessfinity tetap terikat ke 127.0.0.1.
+
+## Klien multiplayer
+Dua profil Chromium lokal melalui menu, kode, siap, GO, gas manual lalu Autopilot sampai finis Teluk Surya 1 lap. Hasil sama 54,990 dan 60,286 detik. Pada pengujian ini qa/online.cjs melewati render GPU akhir. S01 melalui F7, S06 dan C01 intensitas 3 membuat objek efek di kedua scene, dengan boost, beku dan tumble. Pengujian pertama gagal pada efek beruntun. Pembatas diubah ke enam efek per detik dengan cooldown per ID. Belum menguji semua efek atau TikTok. Penggunaan item disiarkan, pickup dan fisika lokal. Target berikutnya lintasan desa dan putus koneksi klien game.

@@ -309,7 +309,7 @@ export class ItemSystem {
 
       if (b.scaleT < 0.5) continue;
       for (const k of this.karts) {
-        if (!k || !k.position) continue;
+        if (!k || k.remote || !k.position) continue;
         const r = kartRadius(k) + BOX_PICK_RADIUS;
         const dx = k.position.x - b.base.x, dz = k.position.z - b.base.z;
         const dy = (k.position.y + 0.6) - b.base.y;
@@ -400,6 +400,12 @@ export class ItemSystem {
       s.cooldown = USE_COOLDOWN;
       this._useItem(kart);
     }
+  }
+
+  useRemote(kart, item) {
+    kart.item = item;
+    kart.itemCount = 1;
+    this._useItem(kart);
   }
 
   _useItem(kart) {

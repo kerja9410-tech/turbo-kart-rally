@@ -197,7 +197,7 @@ export function Graphics(renderer, composer, bloom, camera, getWorld, audio) {
     const p = w?.player;
     if (w?.queue) {
       const emitters = [];
-      for (const x of w.queue.active)
+      for (const x of w.online ? w.queue.active.concat(...w.karts.map(k=>k.relay?.active || [])) : w.queue.active)
         if (x.fx.root.visible)
           x.fx.root.traverseVisible((o) => {
             if (o.userData.emitter && o.intensity > 0) emitters.push(o);
@@ -219,7 +219,7 @@ export function Graphics(renderer, composer, bloom, camera, getWorld, audio) {
       for (const k of w.karts) {
         if (k === p) continue;
         const d = k.position.distanceTo(camera.position);
-        k.object3D.visible = d < [135, 245, 460][v.detail];
+        k.object3D.visible = !k.dnf && d < [135, 245, 460][v.detail];
         if (k.model.parts) k.model.parts.head.visible = d < 160;
       }
   }

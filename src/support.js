@@ -97,8 +97,8 @@ function repair({ w, k, q, root, audio }) {
     },
   };
 }
-function rocket({ w, k, root, audio }) {
-  const p = w.player.position.clone();
+function rocket({ w, k, root, audio, source }) {
+  const p = (source || w.player).position.clone();
   p.y += 1.25;
   part(root, 'tube', 0xffedbc, 0, 0, 0, 0.28, 1.25, 0.28).rotation.x = Math.PI / 2;
   part(root, 'spike', 0xff2b3f, 0, 0, 0.82, 0.29, 0.54, 0.29).rotation.x = Math.PI / 2;

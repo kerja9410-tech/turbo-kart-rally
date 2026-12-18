@@ -168,7 +168,7 @@ function message(p, m) {
   }
   if (r.phase !== 'race' || now < r.start || p.finish || p.left) return;
   if (m.type === 'drive') return drive(r, p, m, now);
-  if (m.type === 'effect' && now >= p.nextEffect) {
+  if (m.type === 'effect' && p.effects < 6) {
     const event = validate({
       triggerId: m.triggerId,
       eventId: 'relay',
@@ -178,7 +178,7 @@ function message(p, m) {
     });
     const target = r.players.find((q) => q.id === m.target && !q.left && !q.finish);
     if (!event || !target || now < (p.cooldowns.get(event.id) || 0)) return;
-    p.nextEffect = now + 80;
+    p.effects++;
     p.cooldowns.set(event.id, now + event.cooldown - 100);
     broadcast(
       r,
@@ -214,7 +214,7 @@ sockets.on('connection', (ws) => {
     joined: Date.now(),
     lastDrive: 0,
     nextItem: 0,
-    nextEffect: 0,
+    effects: 0,
     cooldowns: new Map(),
   };
   ws.player = p;
@@ -252,7 +252,7 @@ setInterval(() => {
   seconds++;
   for (const ws of sockets.clients) {
     const p = ws.player;
-    p.rate = 0;
+    p.rate = p.effects = 0;
     if (!p.room && now - p.joined > 15000) ws.close(1008);
     if (seconds % 10 === 0) {
       if (!p.alive) ws.terminate();

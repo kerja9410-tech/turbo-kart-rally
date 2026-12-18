@@ -670,3 +670,35 @@ body:is([data-state='title'], [data-state='paused']) .dock {
     min-height: 375px;
   }
 }
+
+#online {
+  margin: auto;
+  width: min(470px, 94vw);
+  max-height: 94vh;
+  padding: 22px;
+  color: white;
+  border: 2px solid #84efff;
+  border-radius: 22px;
+  background: linear-gradient(145deg,#143772,#071737);
+  box-shadow: 0 14px 60px #00102ac0;
+  font: 800 16px Nunito, sans-serif;
+}
+#online::backdrop { background: #05132cb8 }
+#online header, #online .pair { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:10px 0 }
+#online header { font-size: 26px; margin-top:0 }
+#online label { display:block; color:#b0e9ff; flex:1 }
+#online input, #online select, #online button {
+  color:white; background:#214784; border:1px solid #739dda; padding:10px 14px;
+  font:800 16px Nunito,sans-serif; border-radius:10px; min-width:0;
+}
+#online input, #online select { display:block; width:100%; background:#091c41; margin-top:4px; user-select:text }
+#online button { cursor:pointer; white-space:nowrap }
+#online button:hover:enabled { border-color:white; filter:brightness(1.16) }
+#online button:disabled { opacity:.6; cursor:default }
+#online .action { background:#ffce40; color:#161e49; border-color:#ffe775 }
+#online #create { width:100%; margin-top:14px }
+#online strong { display:block; color:#ffe158; font-size:34px; letter-spacing:6px }
+#online ol { padding-left:25px; line-height:1.7 }
+#online .ready { color:#77ffd0 }
+#online output { color:#ffe079; display:block; margin:10px 0; font-size:14px }
+#online footer, #online p { color:#bedaed; font-size:13px; margin-top:8px }

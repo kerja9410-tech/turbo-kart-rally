@@ -133,7 +133,7 @@ export class Queue {
     if (this.history.length > 120) this.history.pop();
     return status;
   }
-  push(raw) {
+  push(raw, netTarget) {
     const e = validate(raw);
     if (!e) return this.log(null, 'invalid');
     if (this.settings[e.id]?.enabled === false) return this.log(e, 'disabled');
@@ -141,13 +141,14 @@ export class Queue {
     if (this.pending.length >= 48) return this.log(e, 'full');
     this.seen.set(e.eventId, this.now);
     if (this.seen.size > 2048) this.seen.delete(this.seen.keys().next().value);
+    e.netTarget = netTarget;
     e.at = this.now;
     e.team = e.id[0] === 'C' ? this.settings[e.id]?.team || 'Sabotage' : e.category;
     const combo = this.pending.find(
       (x) =>
         x.id === e.id &&
         x.username === e.username &&
-        x.target === e.target &&
+        x.target === e.target && x.netTarget === netTarget &&
         this.now - x.at < 750 &&
         x.quantity + e.quantity <= 100,
     );

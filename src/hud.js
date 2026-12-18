@@ -532,7 +532,7 @@ export class HUD {
         row.row.style.display = '';
         row.pos.textContent = i + 1;
         row.chip.style.background = k.character ? hex(k.character.color) : '#888';
-        row.name.textContent = k.character ? k.character.name : '?';
+        row.name.textContent = k.racerName || k.character?.name || '?';
         row.row.classList.toggle('me', k === player);
       }
     }
@@ -552,18 +552,18 @@ export class HUD {
         <div class="res-portrait" style="--kc:${col}">${img ? `<img src="${img}" alt="">` : `<span>${(r.name || '?')[0]}</span>`}</div>
         <div class="res-name">${r.name}${r.isPlayer ? ' <em>YOU</em>' : ''}</div>
         <div class="res-best">${r.bestLap ? 'BEST ' + formatTime(r.bestLap) : ''}</div>
-        <div class="res-time">${r.estimated ? '~' : ''}${formatTime(r.time)}</div>
+        <div class="res-time">${r.dnf ? 'DNF' : (r.estimated ? '~' : '') + formatTime(r.time)}</div>
       </div>`;
     }).join('');
     const me = results.find((r) => r.isPlayer);
-    const title = me ? (me.place === 1 ? 'VICTORY!' : me.place <= 3 ? 'PODIUM FINISH!' : 'RACE COMPLETE') : 'RESULTS';
+    const title = me?.dnf ? 'DNF' : me ? (me.place === 1 ? 'VICTORY!' : me.place <= 3 ? 'PODIUM FINISH!' : 'RACE COMPLETE') : 'RESULTS';
     R.innerHTML = `
       <div class="res-panel">
         <div class="res-title">${title}</div>
         <div class="res-sub">${laps || ''} LAP RACE · FINAL STANDINGS</div>
         <div class="res-table">${rows}</div>
         <div class="res-buttons">
-          <button class="btn primary" data-act="restart">RACE AGAIN</button>
+          ${onRestart ? '<button class="btn primary" data-act="restart">RACE AGAIN</button>' : ''}
           <button class="btn" data-act="menu">MAIN MENU</button>
         </div>
       </div>`;

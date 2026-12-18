@@ -420,6 +420,42 @@ export class Kart {
     }
   }
 
+  // Remote physics belongs to the owning player. Smooth small network corrections,
+  // snap across teleports, and keep the existing model and animation system.
+  updateRemote(dt) {
+    if (!this.pose) return;
+    const [x,y,z,h,speed,vx,vy,vz,boost,star,shrink,spin,duration,tumble,drift,air] = this.pose;
+    const a = Math.hypot(x-this.position.x,y-this.position.y,z-this.position.z)>14 ? 1 : 1-Math.exp(-22*dt);
+    this.position.x += (x-this.position.x)*a;
+    this.position.y += (y-this.position.y)*a;
+    this.position.z += (z-this.position.z)*a;
+    this.heading += Math.atan2(Math.sin(h-this.heading),Math.cos(h-this.heading))*a;
+    this.velocity.set(vx,vy,vz);
+    this.time += dt;
+    this.speed = speed;
+    this.boostTimer = boost;
+    this.starTimer = star;
+    if (!!shrink !== this.shrunk) {
+      const factor = shrink ? SHRINK_SCALE : 1;
+      this.radius = PHYSICS.kartRadius * factor;
+      this.model?.setShrunk?.(factor);
+    }
+    this.shrinkTimer = shrink;
+    this.invulnTimer = Math.max(0,this.invulnTimer-dt);
+    this.squashTimer = Math.max(0,this.squashTimer-dt);
+    const surface = this.track.getSurfaceInfo(this.position,this.trackT);
+    this.lateral = surface.lateral;
+    this.groundNormal.copy(surface.normal);
+    this.spinTimer = spin;
+    this.spinDuration = Math.max(duration,spin);
+    this.hitKind = tumble ? 'tumble' : 'spin';
+    this.drifting = !!drift;
+    this.driftDir = drift;
+    this.airborne = !!air;
+    this.bumpCooldown = Math.max(0,(this.bumpCooldown || 0)-dt);
+    this._animate(dt,0,0);
+  }
+
   _update(dt) {
     this.time += dt;
     const P = PHYSICS;

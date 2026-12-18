@@ -1,6 +1,6 @@
 // Ephemeral rooms. This process has no access to the local Blessfinity API.
 import { createServer } from 'node:http';
-import { randomInt } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { WebSocketServer, WebSocket } from 'ws';
@@ -8,8 +8,12 @@ import { courses, validLaps, boxOffsets, boxRespawn } from '../src/courses.mjs';
 import { validate } from '../src/catalog.mjs';
 import { CHARACTERS, ITEMS } from '../src/config.js';
 
+export function createMultiplayerServer() {
+const instanceId = randomUUID();
 const rooms = new Map();
 const MAX_PLAYERS = 4;
+const MAX_ROOMS = 4;
+const timers = [];
 let privateOnly = false;
 function privateSource(address = '') {
   const ip = address.replace(/^::ffff:/, '');
@@ -48,7 +52,7 @@ function lobby(r) {
     code: r.code,
     course: r.course,
     laps: r.laps,
-    players: r.players.map(({ id, character, kit, ready }) => ({ id, character, kit, ready })),
+    players: r.players.map(({ id, character, kit, ready, name }) => ({ id, character, kit, ready, name })),
   });
 }
 function validSettings(m) {
@@ -63,6 +67,7 @@ function enter(p, m) {
     return p.ws.close(4104, 'Pilihan pembalap tidak dikenali. Gunakan versi game terbaru.');
   let r;
   if (m.type === 'create') {
+    if (rooms.size >= MAX_ROOMS) return p.ws.close(4106, 'Server sudah memiliki empat ruangan aktif.');
     if (!validSettings(m))
       return p.ws.close(4104, 'Pilihan lintasan atau lap tidak dikenali. Gunakan versi game terbaru.');
     let code;
@@ -80,6 +85,7 @@ function enter(p, m) {
   Object.assign(p, {
     room: r,
     character: m.character,
+    name: typeof m.name === 'string' && m.name.trim() ? m.name.trim().slice(0, 24) : CHARACTERS[m.character].name,
     kit: m.kit,
     ready: false,
     t: 0.99,
@@ -170,7 +176,8 @@ function snapshot(r) {
 function message(p, m) {
   const now = Date.now();
   if (!m || typeof m.type !== 'string') return;
-  if (m.type === 'ping' && Number.isFinite(m.sent)) return send(p, { type: 'pong', sent: m.sent, now });
+  if (m.type === 'list' && !p.room) return send(p, { type: 'directory', rooms: getRoomStatus().filter(r => r.phase === 'lobby') });
+  if (m.type === 'ping' && Number.isFinite(m.sent)) return send(p, { type: 'pong', sent: m.sent, now, instanceId });
   const r = p.room;
   if (!r) return enter(p, m);
   if (r.phase === 'lobby') return setup(r, p, m);
@@ -188,7 +195,7 @@ function message(p, m) {
   }
   if (r.phase !== 'race' || now < r.start || p.finish || p.left) return;
   if (m.type === 'drive') return drive(r, p, m, now);
-  if (m.type === 'box' && Number.isInteger(m.index) && now >= r.boxes[m.index]) {
+  if (m.type === 'box' && Number.isInteger(m.index) && m.index >= 0 && m.index < r.boxes.length && now >= r.boxes[m.index]) {
     r.boxes[m.index] = now + boxRespawn * 1000;
     broadcast(r, { type: 'box', index: m.index, from: p.id });
     return;
@@ -237,6 +244,7 @@ sockets.on('connection', (ws) => {
     rate: 0,
     alive: true,
     joined: Date.now(),
+    lastSeen: Date.now(),
     lastDrive: 0,
     nextItem: 0,
     effects: 0,
@@ -247,6 +255,7 @@ sockets.on('connection', (ws) => {
   ws.on('pong', () => (p.alive = true));
   ws.on('message', (bytes, binary) => {
     if (binary || ++p.rate > 45) return ws.close(1008);
+    p.lastSeen = Date.now();
     let data;
     try {
       data = JSON.parse(bytes.toString());
@@ -263,22 +272,23 @@ sockets.on('connection', (ws) => {
     if (r.phase === 'lobby') {
       r.players = r.players.filter((q) => !q.left);
       if (!r.players.length) return rooms.delete(r.code);
+      for (const q of r.players) q.ready = false;
       lobby(r);
     } else r.dirty = true;
     broadcast(r, { type: 'left', id: p.id });
   });
 });
-setInterval(() => {
+timers.push(setInterval(() => {
   for (const r of rooms.values()) if (r.dirty) snapshot(r);
-}, 50).unref();
+}, 50).unref());
 let seconds = 0;
-setInterval(() => {
+timers.push(setInterval(() => {
   const now = Date.now();
   seconds++;
   for (const ws of sockets.clients) {
     const p = ws.player;
     p.rate = p.effects = 0;
-    if (!p.room && now - p.joined > 15000) ws.close(1008);
+    if (!p.room && now - p.lastSeen > 15000) ws.close(1008);
     if (seconds % 10 === 0) {
       if (!p.alive) ws.terminate();
       else {
@@ -300,14 +310,14 @@ setInterval(() => {
       }
     } else if (now >= r.deadline) closeRoom(r, 'Waktu tunggu ruangan habis.');
   }
-}, 1000).unref();
-export function getRoomStatus() {
+}, 1000).unref());
+function getRoomStatus() {
   return [...rooms.values()].map(r => ({
     code: r.code, phase: r.phase, players: r.players.filter(p => !p.left).length,
     capacity: MAX_PLAYERS, laps: r.laps,
   }));
 }
-export function startMultiplayer({ port = Number(process.env.PORT || 4179), host = process.env.HOST || '127.0.0.1', localNetworksOnly = false } = {}) {
+function startMultiplayer({ port = Number(process.env.PORT || 4179), host = process.env.HOST || '127.0.0.1', localNetworksOnly = false } = {}) {
   privateOnly = localNetworksOnly;
   return new Promise((resolveStart, reject) => {
     const failed = (error) => reject(error);
@@ -320,12 +330,33 @@ export function startMultiplayer({ port = Number(process.env.PORT || 4179), host
   });
 }
 
-export function stopMultiplayer() {
+function stopMultiplayer() {
+  for (const timer of timers) clearInterval(timer);
+  for (const room of rooms.values()) room.phase = 'done';
+  rooms.clear();
   for (const client of sockets.clients) client.terminate();
   sockets.close();
-  server.close();
+  const closed = new Promise(resolve => server.close(() => resolve()));
   server.closeAllConnections();
+  return closed;
 }
+
+
+  return { startMultiplayer, stopMultiplayer, getRoomStatus, instanceId };
+}
+
+// Legacy entry points share one instance. Desktop hosts own a separate instance.
+let defaultServer;
+export function startMultiplayer(options) {
+  defaultServer ||= createMultiplayerServer();
+  return defaultServer.startMultiplayer(options);
+}
+export function stopMultiplayer() {
+  const closed = defaultServer?.stopMultiplayer();
+  defaultServer = null;
+  return closed;
+}
+export function getRoomStatus() { return defaultServer?.getRoomStatus() || []; }
 
 // A hosted server runs this file directly. The Windows game imports it and
 // starts its own loopback room server without opening the Blessfinity API.

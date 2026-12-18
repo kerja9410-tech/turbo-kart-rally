@@ -495,5 +495,6 @@ button { font: inherit; color: inherit; }
   .logo, .press-start, .btn.focus, .item-slot.filled { animation: none !important; }
 }
 
-.title-server { position:absolute; bottom:64px; right:26px; color:#dcfaff; background:#122a50e8; border:1px solid #84efff; border-radius:11px; font:800 14px Nunito,sans-serif; padding:12px 18px; cursor:pointer; pointer-events:auto; z-index:3 }
-.title-server:hover { filter:brightness(1.2); }
+.title-actions { position:absolute; bottom:13vh; display:flex; flex-wrap:wrap; justify-content:center; gap:12px; z-index:3; padding:0 12px }
+.title-actions .btn { min-width:0; font-size:clamp(15px, 1.8vw, 25px); padding:12px 18px; cursor:pointer }
+.title-actions .title-server { background:linear-gradient(#247ca1,#155678); box-shadow:0 6px 0 #103c56, 0 10px 20px #0006 }

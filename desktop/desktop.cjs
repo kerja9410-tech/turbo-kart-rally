@@ -1,10 +1,21 @@
 const { app, BrowserWindow, dialog, Menu, ipcMain, clipboard, powerSaveBlocker } = require('electron');
 const { join } = require('node:path');
 const { once } = require('node:events');
+const { firewall } = require('./firewall.cjs');
 const checking = app.commandLine.hasSwitch('check-startup');
 const hidden = checking || app.commandLine.hasSwitch('hidden-test');
 const port = Number(process.env.PORT || 4178);
-let window, server, host, stopProxy, blocker;
+let window, server, host, stopProxy, blocker, closingApproved = false, askingToClose = false;
+async function confirmStop() {
+  const players = host?.status().players || 0;
+  if (!players) return true;
+  const { response } = await dialog.showMessageBox(window, {
+    type:'warning', buttons:['Batal', 'Matikan server'], defaultId:0, cancelId:0,
+    title:'Server LAN masih digunakan',
+    message:'Ada ' + players + ' pemain yang terhubung. Mematikan server akan memutuskan mereka.',
+  });
+  return response === 1;
+}
 async function start() {
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error('Invalid PORT');
   process.env.PORT = String(port);
@@ -27,6 +38,20 @@ async function start() {
     return state;
   });
   ipcMain.handle('bkr:host:status', event => { trusted(event); return host.status(); });
+  ipcMain.handle('bkr:host:stop', async event => {
+    trusted(event);
+    if (!(await confirmStop())) return host.status();
+    const state = await host.stop();
+    if (blocker !== undefined && powerSaveBlocker.isStarted(blocker)) powerSaveBlocker.stop(blocker);
+    blocker = undefined;
+    return state;
+  });
+  ipcMain.handle('bkr:host:legacy', event => { trusted(event); return host.enableLegacy(); });
+  ipcMain.handle('bkr:host:firewall', (event, allow) => {
+    trusted(event);
+    const state = host.status();
+    return firewall(state.port, allow === true);
+  });
   ipcMain.handle('bkr:host:check', (event, address) => {
     trusted(event);
     if (typeof address !== 'string' || address.length > 240) return {ok:false,invalid:true};
@@ -64,6 +89,15 @@ async function start() {
     respond(permission === 'clipboard-sanitized-write'),
   );
   contents.session.on('will-download', (event) => event.preventDefault());
+  window.on('close', async event => {
+    if (closingApproved || !host?.status().players) return;
+    event.preventDefault();
+    if (askingToClose) return;
+    askingToClose = true;
+    try {
+      if (await confirmStop()) { closingApproved = true; window?.close(); }
+    } finally { askingToClose = false; }
+  });
   window.on('closed', () => {
     window = null;
   });
@@ -74,58 +108,53 @@ async function start() {
       "document.title === 'Blessing Kart Racing' && !!document.querySelector('#game-canvas') && document.querySelector('script[type=module]')?.src === location.origin + '/src/main.js'",
     );
     // Exercise the actual one-click server dashboard in the packaged UI.
-    const hosting = await contents.executeJavaScript(`new Promise((resolve) => {
-      const deadline = Date.now() + 20000;
-      let clicked = false;
-      const tick = async () => {
-        const button = document.querySelector('.title-server');
-        if (!clicked && button) { clicked = true; button.click(); }
-        if (document.querySelector('#serverState')?.dataset.active === 'true') {
-          resolve(await window.bkrServer.status()); return;
-        }
-        if (Date.now() > deadline) { resolve({active:false}); return; }
+    const run = code => contents.executeJavaScript(code);
+    const waitFor = expression => run(`new Promise((resolve, reject) => {
+      const until = Date.now() + 45000;
+      const tick = () => {
+        try { const value = (${expression}); if (value) return resolve(value); }
+        catch {}
+        if (Date.now() > until) return reject(Error('UI timeout: ' + ${JSON.stringify(expression)}));
         setTimeout(tick, 100);
-      };
-      tick();
+      }; tick();
     })`);
-    const roomCreated = await contents.executeJavaScript(`new Promise((resolve) => {
-      const ws = new WebSocket('ws://127.0.0.1:4179');
-      const timer = setTimeout(() => { ws.close(); resolve(false); }, 4000);
-      ws.onopen = () => ws.send(JSON.stringify({
-        type: 'create', character: 0, kit: 'Classic', course: 'bay', laps: 3
-      }));
-      ws.onmessage = (event) => {
-        try {
-          const message = JSON.parse(event.data);
-          if (message.type === 'room') {
-            clearTimeout(timer);
-            ws.close();
-            resolve(/^[0-9]{6}$/.test(message.code) && message.players.length === 1);
-          }
-        } catch { clearTimeout(timer); resolve(false); }
-      };
-      ws.onerror = () => { clearTimeout(timer); resolve(false); };
-      ws.onclose = () => { clearTimeout(timer); resolve(false); };
-    })`);
-    const udpRoomCreated = await contents.executeJavaScript(`new Promise((resolve) => {
-      const ws = new WebSocket('ws://' + location.host + '/multiplayer/udp?target=127.0.0.1:7777');
-      const timer = setTimeout(() => { ws.close(); resolve(false); }, 12000);
-      ws.onopen = () => ws.send(JSON.stringify({
-        type: 'create', character: 0, kit: 'Classic', course: 'bay', laps: 5
-      }));
-      ws.onmessage = (event) => {
-        try {
-          const message = JSON.parse(event.data);
-          if (message.type === 'room') {
-            clearTimeout(timer); ws.close();
-            resolve(/^[0-9]{6}$/.test(message.code) && message.laps === 5);
-          }
-        } catch { clearTimeout(timer); resolve(false); }
-      };
-      ws.onerror = ws.onclose = () => { clearTimeout(timer); resolve(false); };
-    })`);
-    const verified = await contents.executeJavaScript(`window.bkrServer.check('127.0.0.1:7777')`);
-    app.exit(ok && hosting.active && hosting.udpReady && roomCreated && udpRoomCreated && verified.ok ? 0 : 2);
+    const click = selector => run('document.querySelector(' + JSON.stringify(selector) + ').click()');
+    try {
+      await waitFor("window.__game?.state === 'title' && !!document.querySelector('.title-server')");
+      const visible = await run("['.title-solo','.title-server','.title-multiplayer'].every(s => { const e=document.querySelector(s); return e && e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== 'hidden'; })");
+      await click('.title-solo');
+      await waitFor("window.__game.state === 'select'");
+      await click('.race-btn');
+      await waitFor("window.__game.state === 'intro'");
+      await run('window.__game.skipIntro()');
+      await run('window.__game.world.race.update(4)');
+      await waitFor("window.__game.state === 'racing'");
+      await run('window.__game.goToTitle()');
+      await waitFor("window.__game.state === 'title'");
+      await click('.title-server');
+      await waitFor("document.querySelector('#serverState')?.dataset.active === 'true'");
+      const hosting = await host.status();
+      const lan = hosting.lanAddresses[0];
+      const lanReachable = !lan || (await control.probeWs('ws://' + lan)).ok;
+      await click('#useLocal');
+      await waitFor("window.__game.online.connected");
+      await click('#create');
+      await waitFor("!document.querySelector('section#room').hidden && /^[0-9]{6}$/.test(document.querySelector('#number').textContent)");
+      await click('#exitRoom');
+      await click('#leave');
+      await click('.title-server');
+      await waitFor("document.querySelector('#serverState')?.dataset.active === 'true'");
+      await click('#stopServer');
+      await waitFor("document.querySelector('#serverState')?.dataset.active === 'false'");
+      await click('#serverRetry');
+      await waitFor("document.querySelector('#serverState')?.dataset.active === 'true'");
+      await click('#serverBack');
+      await click('.title-multiplayer');
+      await waitFor("!!document.querySelector('#online[open] #playerName')");
+      await click('#leave');
+      await host.stop();
+      app.exit(ok && visible && hosting.active && lanReachable ? 0 : 2);
+    } catch (error) { console.error(error); app.exit(2); }
   }
 }
 app.setAppUserModelId('id.blessing.kart.racing');

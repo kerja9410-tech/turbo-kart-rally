@@ -17,7 +17,7 @@ const expected = '911cf1d9f6f0af55971f53a3e316b5c22706eaba6c54095f976446932c3cfd
 const cache = resolve('.work', archive);
 const name = 'Blessing-Kart-Windows-x64';
 const folder = resolve('dist', name);
-const zip = resolve('dist', name + '.zip');
+const zip = resolve('dist', 'Blessing-Kart-Racing-v1.4.0-LAN-Windows-x64.zip');
 const exe = join(folder, 'Blessing Kart Racing.exe');
 function run(program, args, opts = {}) {
   execFileSync(program, args, { windowsHide: true, stdio: 'inherit', ...opts });
@@ -45,6 +45,8 @@ if (!(await valid())) {
   if (!(await valid())) throw Error('Electron SHA-256 mismatch');
 }
 console.log('Verified Electron ' + electron);
+await rm(folder, { recursive:true, force:true });
+await rm(zip, { force:true });
 await mkdir(folder, { recursive: true });
 run('tar.exe', ['-xf', cache, '-C', folder]);
 await rename(join(folder, 'electron.exe'), exe);
@@ -56,7 +58,7 @@ for (const path of ['index.html', 'src', 'vendor', 'server.mjs', 'LICENSE']) {
 for (const path of ['multiplayer/server.mjs', 'multiplayer/playit.mjs', 'multiplayer/udp-transport.mjs', 'multiplayer/playit-server.mjs', 'multiplayer/host-controller.mjs', 'multiplayer/package.json', 'multiplayer/node_modules/ws']) {
   await cp(path, join(dest, path), { recursive: true });
 }
-for (const path of ['package.json', 'desktop.cjs', 'preload.cjs']) await cp('desktop/' + path, join(dest, path));
+for (const path of ['package.json', 'desktop.cjs', 'preload.cjs', 'firewall.cjs']) await cp('desktop/' + path, join(dest, path));
 for (const path of ['README.md', 'docs/BLESSFINITY.md', 'docs/MULTIPLAYER.md',
   'docs/screenshots/desa.jpg', 'docs/screenshots/dragon-0.jpg', 'docs/screenshots/dragon-1.jpg']) {
   await cp(path, join(folder, path));
@@ -75,17 +77,18 @@ await writeFile(playitLauncher, (await readFile(playitLauncher, 'utf8')).replace
 await writeFile(
   join(folder, 'MULAI DI SINI.txt'),
   [
-    'BLESSING KART RACING   /   Windows x64',
+    'BLESSING KART RACING v1.4.0 LAN   /   Windows x64',
     '',
     'Ekstrak seluruh ZIP lalu buka Blessing Kart Racing.exe.',
     'Buka Trigger studio dan klik Pilih tombol pada trigger yang kamu mau.',
     'Tekan tombol atau pilih dari daftar, lalu Simpan.',
     'Atur Keystroke yang sama di Blessfinity. Fokuskan game dan tunggu GO.',
-    'PC pusat: pada layar awal klik JADIKAN PC INI SERVER. Tunggu SERVER AKTIF.',
+    'PC pusat: klik AKTIFKAN SERVER LAN. Tunggu SERVER LAN AKTIF.',
     'Biarkan game/server berjalan. Boleh diminimalkan.',
-    'Satu LAN: salin alamat LAN dari panel server. Jika beda lokasi, biarkan Playit Agent online (UDP 127.0.0.1:7777) dan salin alamat publik Playit.',
-    'PC host lain: pilih Mode Multiplayer > Lobi. Tempel alamat server saja. Buat ruangan atau masukkan kode ruangan.',
-    'Tidak perlu membuka CMD atau memilih protokol. Server hanya dijalankan dari satu PC pusat.',
+    'Salin alamat LAN dari panel server dan bagikan ke PC lain.',
+    'PC lain: pilih MULTIPLAYER, isi nama dan alamat, lalu Hubungkan. Buat room atau masukkan kode room.',
+    'Jika koneksi terhalang, gunakan tombol izin Firewall Windows pada PC server.',
+    'Tidak perlu membuka CMD, memasang Node.js, atau menggunakan Playit untuk LAN.',
     'Lihat docs/MULTIPLAYER.md untuk detail dan batasan.',
     'Baca README.md untuk kontrol game dan docs/BLESSFINITY.md untuk API.',
   ].join('\r\n'),
@@ -94,7 +97,7 @@ const profile = await mkdtemp(join(tmpdir(), 'blessing-qa-'));
 try {
   run(exe, ['--check-startup', '--user-data-dir=' + profile], {
     env: { ...process.env, PORT: '49172' },
-    timeout: 60000,
+    timeout: 180000,
   });
   console.log('PASS · packaged window loaded local game');
 } finally {

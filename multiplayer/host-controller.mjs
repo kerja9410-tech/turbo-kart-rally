@@ -1,30 +1,45 @@
 // One-click host lifecycle. Only the room server is available to LAN clients;
 // the game HTTP server and Blessfinity API remain bound to loopback.
 import { networkInterfaces } from 'node:os';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { WebSocket } from 'ws';
-import { startMultiplayer, stopMultiplayer, getRoomStatus } from './server.mjs';
+import { createMultiplayerServer } from './server.mjs';
 import { startPlayitRelay } from './playit.mjs';
 import { connectUdp } from './udp-transport.mjs';
 import { parseServerAddress } from '../src/multiplayer-endpoint.mjs';
 
-export function getLanAddresses(port = 4179) {
+async function physicalAdapterNames() {
+  if (process.platform !== 'win32') return null;
+  try {
+    const { stdout } = await promisify(execFile)('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
+      'ConvertTo-Json -Compress -InputObject @(Get-NetAdapter -Physical -ErrorAction Stop | Where-Object Status -eq Up | Select-Object -ExpandProperty Name)'],
+    { windowsHide:true, timeout:8000 });
+    const names = JSON.parse(stdout.trim());
+    return Array.isArray(names) ? names : [names];
+  } catch { return null; }
+}
+
+export function getLanAddresses(port = 4179, physicalNames = null) {
   let interfaces;
   try { interfaces = networkInterfaces(); } catch { return []; }
-  return [...new Set(Object.values(interfaces).flat().filter(n =>
-    n && n.family === 'IPv4' && !n.internal &&
-    /^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|169\.254\.)/.test(n.address)
-  ).map(n => 'ws://' + n.address + ':' + port))];
+  const virtual = /virtual|vpn|loopback|hyper-v|vethernet|wsl|docker|vbox|vmware|tailscale|zerotier|wireguard|tunnel|tap|tun\d/i;
+  return [...new Set(Object.entries(interfaces).filter(([name]) => !virtual.test(name) &&
+    (!physicalNames || physicalNames.some(n => n.toLowerCase() === name.toLowerCase())))
+    .flatMap(([, entries]) => entries).filter(n => n && n.family === 'IPv4' && !n.internal &&
+      /^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)/.test(n.address))
+    .map(n => n.address + ':' + port))];
 }
 
 export function probeWs(address, timeout = 2500) {
   return new Promise(resolve => {
     let ws, done = false;
     const sent = Date.now();
-    const finish = ok => {
+    const finish = (ok, instanceId) => {
       if (done) return;
       done = true; clearTimeout(timer);
       try { ws?.terminate(); } catch {}
-      resolve(ok ? { ok: true, latency: Date.now() - sent } : { ok: false });
+      resolve(ok ? { ok: true, latency: Date.now() - sent, instanceId } : { ok: false });
     };
     const timer = setTimeout(() => finish(false), timeout);
     try {
@@ -33,7 +48,7 @@ export function probeWs(address, timeout = 2500) {
       ws.on('close', () => finish(false));
       ws.on('open', () => ws.send(JSON.stringify({type:'ping',sent})));
       ws.on('message', b => {
-        try { const m = JSON.parse(b); if (m.type === 'pong' && m.sent === sent) finish(true); } catch {}
+        try { const m = JSON.parse(b); if (m.type === 'pong' && m.sent === sent) finish(true, m.instanceId); } catch {}
       });
     } catch { finish(false); }
   });
@@ -73,54 +88,73 @@ export async function checkServer(value) {
   } catch { return {ok:false, invalid:true}; }
 }
 
-export function createHostController({ roomPort = 4179, udpPort = 7777 } = {}) {
-  let roomServer, relay, external = false, udpReady = false, active = false, pending, warning = '';
-  const local = 'ws://127.0.0.1:' + roomPort;
-  const status = () => ({
-    active, localAddress:local, lanAddresses:roomServer?.listening ? getLanAddresses(roomPort) : [],
-    udpReady, external, warning, udpPort, rooms:roomServer?.listening ? getRoomStatus() : null,
-  });
+export function createHostController({ roomPort = 4179 } = {}) {
+  let service, listener, relay, port, pending, stopping, physicalNames, warning = '';
+  const status = () => {
+    const active = !!listener?.listening;
+    const rooms = active ? service.getRoomStatus() : [];
+    return { active, port: active ? port : null, localAddress: active ? 'ws://127.0.0.1:' + port : '',
+      lanAddresses: active ? getLanAddresses(port, physicalNames) : [], rooms, warning, legacyReady: !!relay,
+      players: rooms.reduce((sum, room) => sum + room.players, 0) };
+  };
   async function run() {
-    warning = ''; external = false; udpReady = false; active = false;
-    // Windows can permit an overlapping wildcard and loopback socket on
-    // the same port. Probe first, BEFORE binding, to avoid a split room DB.
-    external = (await probeWs(local)).ok;
-    if (!external) {
+    if (stopping) await stopping;
+    warning = '';
+    physicalNames = await physicalAdapterNames();
+    service = createMultiplayerServer();
+    for (let candidate = roomPort; candidate <= Math.min(65535, roomPort + 9); candidate++) {
       try {
-        roomServer = await startMultiplayer({port:roomPort, host:'0.0.0.0', localNetworksOnly:true});
-      } catch (e) {
-        if (e.code !== 'EADDRINUSE' || !(await probeWs(local)).ok) {
-          warning = 'Server gagal dimulai. Port 4179 dipakai aplikasi lain.';
+        // Windows can allow overlapping wildcard and loopback listeners.
+        if (candidate && (await probeWs('ws://127.0.0.1:' + candidate, 700)).ok) continue;
+        listener = await service.startMultiplayer({ port: candidate, host:'0.0.0.0', localNetworksOnly:true });
+        port = listener.address().port;
+        const probe = await probeWs('ws://127.0.0.1:' + port);
+        if (!probe.ok || probe.instanceId !== service.instanceId) {
+          await service.stopMultiplayer();
+          listener = null;
+          warning = 'Server tidak merespons setelah dimulai. Coba lagi.';
           return status();
         }
-        external = true;
+        if (candidate !== roomPort) warning = 'Port ' + roomPort + ' sedang dipakai. Server memakai port ' + port + '.';
+        return status();
+      } catch (error) {
+        if (error.code === 'EADDRINUSE') continue;
+        warning = 'Server gagal dimulai. Periksa izin jaringan lalu coba lagi.';
+        break;
       }
     }
-    active = true;
-    // A previously started dedicated relay may already own the UDP port.
-    // Use a successful protocol ping rather than depending on bind errors.
-    udpReady = (await probeUdp({host:'127.0.0.1',port:udpPort}, 1000)).ok;
-    if (!udpReady) {
-      try {
-        relay = await startPlayitRelay({port:udpPort, host:'127.0.0.1', roomPort});
-      } catch (e) {
-        if (e.code !== 'EADDRINUSE') warning = 'Port UDP tidak dapat dibuka.';
-      }
-      udpReady = (await probeUdp({host:'127.0.0.1',port:udpPort}, 1800)).ok;
-    }
-    if (!udpReady) warning = 'Server room lokal aktif, tetapi UDP Playit belum dapat dihubungi.';
-    if (external) warning = (warning ? warning + ' ' : '') +
-      'Server lama yang aktif digunakan bersama. Biarkan server lama tetap terbuka.';
+    await service.stopMultiplayer();
+    warning ||= 'Port LAN sedang dipakai. Tutup aplikasi yang memakai port tersebut lalu coba lagi.';
+    return status();
+  }
+  async function stop() {
+    if (pending) await pending;
+    if (stopping) return stopping;
+    if (!listener) return status();
+    const current = service;
+    listener = null;
+    relay?.close(); relay = null;
+    stopping = Promise.resolve(current.stopMultiplayer()).finally(() => { stopping = null; });
+    await stopping;
+    warning = '';
     return status();
   }
   return {
     status,
+    async enableLegacy() {
+      if (!listener?.listening || relay) return status();
+      try {
+        const next = await startPlayitRelay({ port:7777, host:'127.0.0.1', roomPort:port });
+        if (!listener?.listening) next.close(); else relay = next;
+      } catch { warning = 'UDP lama tidak dapat dibuka. LAN tetap tersedia.'; }
+      return status();
+    },
     start() {
       if (pending) return pending;
-      if (active) return Promise.resolve(status());
+      if (listener?.listening && !stopping) return Promise.resolve(status());
       pending = run().finally(() => { pending = null; });
       return pending;
     },
-    close() { relay?.close(); if (roomServer?.listening) stopMultiplayer(); active = false; udpReady = false; },
+    stop, close: stop,
   };
 }

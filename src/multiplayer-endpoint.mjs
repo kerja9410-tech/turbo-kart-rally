@@ -30,7 +30,10 @@ export function parseServerAddress(value) {
   if (/^(localhost|(?:\d{1,3}\.){3}\d{1,3})$/i.test(input)) input += ':4179';
   const target = parseUdpEndpoint(input);
   const playit = /(?:^|\.)(?:ply\.gg|playit\.gg|joinmc\.link)$/i.test(target.host);
-  if (!playit && target.port === 4179)
+  // IPv4 LAN addresses can use the fallback TCP port selected by the host.
+  // Explicit udp:// and the legacy local UDP port remain supported.
+  const ipv4 = /^(?:\d{1,3}\.){3}\d{1,3}$/.test(target.host);
+  if (!playit && (target.port === 4179 || (ipv4 && target.port !== 7777)))
     return { mode: 'ws', address: new URL('ws://' + target.address).href };
   return { mode: 'udp', ...target, address: target.address };
 }

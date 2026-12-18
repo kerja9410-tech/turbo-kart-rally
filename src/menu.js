@@ -91,8 +91,11 @@ export class Menu {
         <div class="logo-line l2" data-text="${words.join(' ')}">${words.join(' ')}</div>
         <div class="logo-swoosh"></div>
       </div>
-      <div class="press-start">PLAY &nbsp; › &nbsp; ENTER</div>
-      ${this.h.onServer ? '<button class="title-server" type="button">Jadikan PC Ini Server</button>' : ''}
+      <div class="title-actions">
+        <button class="btn primary title-solo" type="button">MAIN SOLO</button>
+        ${this.h.onServer ? '<button class="btn title-server" type="button">AKTIFKAN SERVER LAN</button>' : ''}
+        <button class="btn title-multiplayer" type="button">MULTIPLAYER</button>
+      </div>
       <div class="title-foot">
         <span>Teluk Surya   /   Indonesia</span>
         <span class="kc">M</span> mute
@@ -100,6 +103,12 @@ export class Menu {
     t.querySelector('.title-server')?.addEventListener('click', e => {
       e.stopPropagation();
       this.h.onServer();
+    });
+    t.querySelector('.title-solo').addEventListener('click', e => {
+      e.stopPropagation(); this.mode.value = 'Manual'; this.mode.onchange(); this._toSelect();
+    });
+    t.querySelector('.title-multiplayer').addEventListener('click', e => {
+      e.stopPropagation(); this.h.onMultiplayer?.(this.settings);
     });
     t.addEventListener('click', () => { if (this.screen === 'title' && !document.querySelector('#online[open]')) this._toSelect(); });
   }

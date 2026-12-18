@@ -2,7 +2,7 @@ name: Build Blessing Kart for Windows
 
 on:
   push:
-    branches: [blessing, blessing-online, blessing-online-playit, main]
+    branches: [blessing, blessing-online, blessing-online-playit, blessing-lan-v1.4, main]
   workflow_dispatch:
 
 permissions:
@@ -33,12 +33,14 @@ jobs:
         run: node qa/playit.mjs
       - name: Test one-click host and address inference
         run: node qa/host-controller.mjs
+      - name: Test LAN rooms and simultaneous races
+        run: node qa/lan-multiplayer.mjs
       - name: Build and open Windows app
         run: node desktop/build-windows.mjs
       - name: Verify game and server in portable ZIP
         shell: pwsh
         run: |
-          $file = Resolve-Path 'dist/Blessing-Kart-Windows-x64.zip'
+          $file = Resolve-Path 'dist/Blessing-Kart-Racing-v1.4.0-LAN-Windows-x64.zip'
           $zip = [System.IO.Compression.ZipFile]::OpenRead($file.Path)
           try {
             $paths = $zip.Entries.FullName -replace '\\', '/'
@@ -52,6 +54,7 @@ jobs:
               'resources/app/multiplayer/host-controller.mjs',
               'resources/app/preload.cjs',
               'resources/app/multiplayer/server.mjs',
+              'resources/app/firewall.cjs',
               'resources/app/multiplayer/node_modules/ws/package.json',
               'Server/multiplayer/server.mjs', 'Server/multiplayer/package.json',
               'Server/multiplayer/package-lock.json', 'Server/src/config.js',
@@ -71,6 +74,7 @@ jobs:
       - name: Upload portable ZIP
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          path: dist/Blessing-Kart-Windows-x64.zip
-          archive: false
+          name: Blessing-Kart-Racing-v1.4.0-LAN-Windows-x64
+          path: dist/Blessing-Kart-Windows-x64/
+          compression-level: 0
           if-no-files-found: error

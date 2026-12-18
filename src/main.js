@@ -131,7 +131,8 @@ const audio = new AudioEngine();
 const hud = new HUD(uiRoot);
 const online = new Online(startRace,goToTitle,hud,audio);
 const menu = new Menu(uiRoot, {
-  onServer: window.bkrServer ? () => online.openServerPanel(false) : null,
+  onServer: window.bkrServer ? () => { online.settings = menu.settings; online.openServerPanel(false); } : null,
+  onMultiplayer: settings => online.open({ ...settings, format:'Multiplayer' }),
   onStart: (settings) => settings.format === 'Multiplayer' ? online.open(settings) : startRace(settings),
   onResume: () => resume(),
   onRestart: () => { menu.hideAll(); startRace(lastSettings); },
@@ -199,7 +200,7 @@ function buildWorld({ mode, online = null, course, characterIndex = 0, difficult
     if (roster) {
       kart.remote = !isPlayer;
       kart.netId = roster[i].id;
-      kart.racerName = 'P'+(i+1)+' '+character.name;
+      kart.racerName = 'P'+(i+1)+' '+(roster[i].name || character.name);
     }
     w.karts.push(kart);
     if (isPlayer) w.player = kart;

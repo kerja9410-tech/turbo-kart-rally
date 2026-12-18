@@ -21,15 +21,17 @@ export class Online {
     dialog.innerHTML = `
       <header>Multiplayer <button id="leave">Keluar</button></header>
       <section id="entry">
-        <button id="hostButton" class="host-action">Jadikan PC Ini Server</button>
-        <div class="online-separator">Bermain / Gabung Server</div>
         <div id="serverSettings">
-          <label>Alamat server<input id="endpoint" maxlength="240" spellcheck="false" placeholder="Tempel alamat dari PC server"></label>
-          <p id="endpointHelp">Pakai alamat yang sama dengan host lain. Masukkan alamat LAN atau alamat publik Playit.</p>
-          <button id="checkServer" type="button">Cek koneksi</button>
+          <label>Nama pemain<input id="playerName" maxlength="24" placeholder="Nama pemain"></label>
+          <div class="pair"><label>Pembalap<select id="netCharacter">${CHARACTERS.map((c, i) => `<option value="${i}">${c.name}</option>`).join('')}</select></label>
+          <label>Kart<select id="netKit"><option>Classic</option><option>Sprint</option><option>Rally</option></select></label></div>
+          <label>Alamat server LAN<input id="endpoint" maxlength="240" spellcheck="false" placeholder="192.168.1.100:4179"></label>
+          <p id="endpointHelp">Masukkan alamat dari PC server. Port dapat ditulis otomatis dari alamat yang disalin.</p>
+          <div class="pair"><button id="connectServer" class="action">Hubungkan</button><button id="checkServer" type="button">Cek koneksi</button></div>
         </div>
         <button class="action" id="create">Buat ruangan</button>
-        <div class="pair"><input aria-label="Kode ruangan" id="code" placeholder="Kode 6 angka" maxlength="6" inputmode="numeric"><button id="enter">Gabung</button></div>
+        <div class="pair"><input aria-label="Kode ruangan" id="code" placeholder="Kode 6 angka" maxlength="6" inputmode="numeric"><button id="enter">Gabung room</button></div>
+        <button id="listRooms">Daftar room</button><ul id="availableRooms"></ul>
       </section>
       <section id="serverPanel" hidden>
         <div class="server-status" id="serverState" role="status">Menyiapkan server…</div>
@@ -39,15 +41,21 @@ export class Online {
           <div class="server-counters"><div><span id="activeRooms">—</span><small>Ruangan aktif</small></div><div><span id="activePlayers">—</span><small>Pemain terhubung</small></div></div>
           <details id="roomDirectory"><summary>Daftar ruangan</summary><ul id="roomRows"></ul></details>
           <div id="lanShare" hidden>
-            <label>Satu Wi-Fi / LAN<select id="lanAddress"></select></label>
-            <button id="copyLan">Salin alamat LAN</button>
+            <label>Alamat server LAN<select id="lanAddress"></select></label>
+            <button id="copyLan">Salin alamat server</button>
           </div>
+          <p id="noLan" hidden>Alamat LAN belum tersedia. Periksa koneksi Ethernet atau Wi-Fi.</p>
+          <button id="firewall">Izinkan di Firewall Windows</button>
+          <p id="firewallInfo"></p>
+          <details id="legacyPanel"><summary>Koneksi Playit lama (opsional)</summary>
+          <button id="enableLegacy">Aktifkan UDP lama</button>
           <label>Beda lokasi (Playit)<input id="publicAddress" spellcheck="false" maxlength="240" placeholder="Tempel alamat publik dari Playit"></label>
-          <p id="playitStatus">Biarkan Playit Agent aktif dengan tunnel UDP ke 127.0.0.1:7777.</p>
+          <p id="playitStatus">UDP lama belum aktif.</p>
           <div class="pair server-actions"><button id="copyPublic">Salin alamat publik</button><button id="checkPublic">Cek</button></div>
-          <p>Bagikan salah satu alamat di atas ke semua host. PC ini bisa melayani banyak ruangan sekaligus.</p>
-          <button class="action" id="useLocal">Main di server ini</button>
+          </details>
+          <div class="pair server-actions"><button class="action" id="useLocal">Masuk multiplayer</button><button id="stopServer">Matikan server</button></div>
         </div>
+        <button id="serverBack">Kembali ke menu</button>
       </section>
       <section id="room" hidden>
         <b>KODE RUANGAN</b><strong id="number"></strong>
@@ -55,12 +63,14 @@ export class Online {
         <label>Lap<select id="laps">${lapOptions}</select></label></div>
         <ol></ol>
         <div class="pair"><button id="ready">Siap</button><button class="action" id="start">Mulai balapan</button></div>
+        <button id="exitRoom">Keluar room</button>
       </section>
       <section id="confirmExit" hidden>Balapan terus berjalan. Keluar dari pertandingan?
       <div class="pair"><button id="stay">Lanjut</button><button id="quitOnline">Keluar</button></div></section>
       <section id="error" hidden>
         <p id="errorHelp"></p>
-        <button class="action" id="retry">Coba lagi</button>
+        <div class="pair"><button class="action" id="retry">Coba lagi</button><button id="checkFailed">Cek koneksi</button></div>
+        <button id="editAddress">Ubah alamat</button>
       </section>
       <output></output>
       <footer>2–4 slot · B untuk Autopilot · Tanpa jeda bersama<br>Trigger dan item eksperimental. Posisi benturan dan efek area bisa berbeda. Skor gift tetap lokal.</footer>`;
@@ -72,19 +82,33 @@ export class Online {
       saved = localStorage.bkrSimpleServer || (localStorage.bkrConnection === 'udp'
         ? localStorage.bkrUdpServer : localStorage.bkrServer) || '';
       if (isLoopback(saved)) saved = '';
+      $('#playerName').value = localStorage.bkrPlayerName || '';
       $('#publicAddress').value = localStorage.bkrShareAddress || '';
       if (!$('#publicAddress').value && localStorage.bkrUdpServer && !isLoopback(localStorage.bkrUdpServer))
         $('#publicAddress').value = localStorage.bkrUdpServer;
     } catch {}
     $('#endpoint').value = saved || (publicServer ? PUBLIC_MULTIPLAYER_URL : '');
-    $('#hostButton').hidden = $('#checkServer').hidden = !window.bkrServer;
-    $('#hostButton').onclick = () => this.openServerPanel(true);
     $('#serverRetry').onclick = () => this.openServerPanel(this.serverFromEntry);
     $('#useLocal').onclick = () => {
       if (!this.hostState?.active) return;
+      this.disconnect();
+      this.settings = { ...this.settings, format:'Multiplayer' };
+      this.prepareEntry();
       $('#endpoint').value = this.hostState.localAddress;
-      if (this.serverFromEntry) { this.panel('entry'); this.status('Server PC ini aktif. Buat atau gabung ruangan.'); }
-      else { this.close(); }
+      this.panel('entry'); this.connect('connect');
+    };
+    $('#serverBack').onclick = () => this.close();
+    $('#stopServer').onclick = async () => {
+      try { const state = await window.bkrServer.stop(); this.hostState = state; this.renderServerStatus(state); }
+      catch { this.status('Server belum dapat dimatikan.'); }
+    };
+    $('#firewall').onclick = async () => {
+      try { const r = await window.bkrServer.firewall(true); $('#firewallInfo').textContent = r.message; }
+      catch { this.status('Izin Firewall Windows belum dapat diperiksa.'); }
+    };
+    $('#enableLegacy').onclick = async () => {
+      try { this.hostState = await window.bkrServer.legacy(); this.renderServerStatus(this.hostState); }
+      catch { this.status('UDP lama tidak dapat diaktifkan.'); }
     };
     $('#copyLan').onclick = () => this.copyAddress($('#lanAddress').value);
     $('#publicAddress').oninput = () => {
@@ -98,9 +122,10 @@ export class Online {
     $('#quitOnline').onclick = () => quit();
     $('#retry').onclick = () => {
       this.panel('entry');
-      this.status('Periksa alamat server, lalu coba kembali.');
-      $('#endpoint').focus();
+      this.connect(this.attempt || 'connect');
     };
+    $('#checkFailed').onclick = () => this.checkAddress($('#endpoint').value, $('#checkFailed'));
+    $('#editAddress').onclick = () => { this.panel('entry'); $('#endpoint').focus(); };
     dialog.oncancel = (e) => {
       e.preventDefault();
       if (this.world) dialog.close();
@@ -109,6 +134,9 @@ export class Online {
     dialog.addEventListener('keydown', (e) => e.stopPropagation());
     $('#create').onclick = () => this.connect('create');
     $('#enter').onclick = () => this.connect('join');
+    $('#connectServer').onclick = () => this.connect('connect');
+    $('#listRooms').onclick = () => this.connect('list');
+    $('#exitRoom').onclick = () => { this.disconnect(); this.panel('entry'); this.status('Keluar dari room.'); };
     $('#ready').onclick = () => this.send('ready', { ready: !this.me.ready });
     $('#start').onclick = () => this.send('start');
     $('#course').onchange = $('#laps').onchange = () =>
@@ -119,10 +147,15 @@ export class Online {
   }
   open(settings) {
     this.settings = settings;
+    this.prepareEntry();
     this.panel('entry');
     this.status('');
     if (this.hostState?.active && !this.$('#endpoint').value)
       this.$('#endpoint').value = this.hostState.localAddress;
+  }
+  prepareEntry() {
+    this.$('#netCharacter').value = String(this.settings?.characterIndex ?? 0);
+    this.$('#netKit').value = this.settings?.kit || 'Classic';
   }
   async openServerPanel(fromEntry = false) {
     if (!window.bkrServer) return;
@@ -136,6 +169,11 @@ export class Online {
     try {
       const state = await window.bkrServer.start();
       this.hostState = state;
+      if (state.active) {
+        window.bkrServer.firewall(false).then(result => {
+          $('#firewallInfo').textContent = result.message;
+        }).catch(() => { $('#firewallInfo').textContent = 'Status Firewall Windows belum tersedia.'; });
+      }
       if (this.dialog.open && !$('#serverPanel').hidden) {
         this.renderServerStatus(state);
         clearInterval(this.serverTimer);
@@ -155,25 +193,26 @@ export class Online {
   }
   renderServerStatus(state) {
     const $ = this.$;
-    $('#serverState').textContent = state.active ? 'SERVER AKTIF' : 'Server belum aktif';
+    $('#serverState').textContent = state.active ? 'SERVER LAN AKTIF · Online' : 'Server belum aktif';
     $('#serverState').dataset.active = String(!!state.active);
     $('#serverDetail').textContent = state.warning || 'Biarkan game terbuka. Boleh diminimalkan.';
     $('#serverRetry').hidden = !!state.active;
     $('#serverInfo').hidden = !state.active;
     if (!state.active) return;
-    $('#playitStatus').textContent = state.udpReady
-      ? 'UDP lokal siap. Pastikan Playit Agent online. Alamat publik hanya perlu diisi sekali.'
-      : 'UDP lokal belum siap. Gunakan LAN bila tersedia.';
+    $('#playitStatus').textContent = state.legacyReady
+      ? 'UDP lama aktif. Playit Agent diperlukan untuk koneksi beda lokasi.' : 'UDP lama belum aktif.';
+    $('#enableLegacy').disabled = !!state.legacyReady;
     const list = state.lanAddresses || [], select = $('#lanAddress');
     $('#lanShare').hidden = !list.length;
+    $('#noLan').hidden = !!list.length;
     if (Array.from(select.options).map(o => o.value).join() !== list.join()) {
       const current = select.value;
       select.replaceChildren(...list.map(address => new Option(address, address)));
       if (list.includes(current)) select.value = current;
     }
     const rooms = state.rooms;
-    $('#activeRooms').textContent = rooms ? String(rooms.length) : '—';
-    $('#activePlayers').textContent = rooms ? String(rooms.reduce((n,r)=>n+r.players,0)) : '—';
+    $('#activeRooms').textContent = String(rooms?.length || 0);
+    $('#activePlayers').textContent = (state.players || 0) + '/16';
     const rows = $('#roomRows');
     rows.replaceChildren(...(rooms || []).map(r => {
       const li = document.createElement('li');
@@ -203,7 +242,7 @@ export class Online {
       this.status(result.ok ? 'Server merespons · ' + result.latency + ' ms. Siap membuat ruangan.'
         : result.invalid ? 'Alamat server tidak valid.'
         : isPublic ? 'Alamat publik belum merespons dari PC ini. Coba dari PC host lain; pastikan Playit Agent online.'
-        : 'Server tidak merespons. Pastikan PC pusat aktif dan alamatnya benar.');
+        : 'Server tidak merespons. Periksa alamat IP, port, jaringan dan izin Firewall privat pada PC server.');
     } catch { this.status('Pemeriksaan koneksi gagal.'); }
     finally { button.disabled = false; }
   }
@@ -222,10 +261,15 @@ export class Online {
   }
   close() {
     this.dialog.close();
-    clearInterval(this.timer);
+    this.disconnect();
     clearInterval(this.serverTimer);
-    this.socket?.close();
+  }
+  disconnect() {
+    clearInterval(this.timer);
+    const socket = this.socket;
     this.socket = this.world = this.room = this.startTime = null;
+    this.connected = false;
+    socket?.close();
     this.loading = false;
     this.$('#create').disabled = this.$('#enter').disabled = false;
   }
@@ -248,9 +292,8 @@ export class Online {
     }
     this.panel('error');
     this.status(message);
-    this.$('#retry').textContent = 'Ubah alamat / coba lagi';
     this.$('#errorHelp').textContent =
-      'Pastikan PC server menampilkan SERVER AKTIF. Gunakan alamat yang disalin dari PC server. Untuk beda lokasi, Playit Agent harus online.';
+      'Pastikan PC server menampilkan SERVER LAN AKTIF. Periksa alamat IP, port, koneksi jaringan dan izin Firewall privat.';
     this.$('#leave').focus();
   }
   connect(type) {
@@ -258,6 +301,21 @@ export class Online {
     const $ = this.$,
       code = $('#code').value.trim();
     if (type === 'join' && !/^\d{6}$/.test(code)) return this.status('Masukkan kode 6 angka.');
+    this.settings = { ...this.settings, characterIndex:+$('#netCharacter').value, kit:$('#netKit').value };
+    const name = $('#playerName').value.trim() || CHARACTERS[this.settings.characterIndex]?.name || 'Pemain';
+    $('#playerName').value = name;
+    try { localStorage.bkrPlayerName = name; } catch {}
+    const sendAction = () => {
+      if (type === 'connect' || type === 'list') this.send('list');
+      else {
+        const { kit, characterIndex: character, laps, course } = this.settings;
+        this.send(type, { code, kit, character, laps, course, name });
+      }
+    };
+    if (this.connected && this.socket?.readyState === 1 && this.connectedEndpoint === $('#endpoint').value.trim()) {
+      sendAction(); return;
+    }
+    this.disconnect();
     let ws;
     try {
       const target = parseServerAddress($('#endpoint').value);
@@ -265,9 +323,11 @@ export class Online {
         if (location.protocol !== 'http:' || location.hostname !== '127.0.0.1') throw Error();
         ws = this.socket = new WebSocket('ws://' + location.host + '/multiplayer/udp?target=' + encodeURIComponent(target.address));
       } else ws = this.socket = new WebSocket(target.address);
-      try { localStorage.bkrSimpleServer = target.address; } catch {}
+      if (!/^(?:wss?:\/\/|udp:\/\/)?(?:127\.0\.0\.1|localhost)(?::\d+)?\/?$/i.test(target.address)) {
+        try { localStorage.bkrSimpleServer = target.address; } catch {}
+      }
     } catch {
-      return this.status('Masukkan alamat server yang diberikan PC pusat. Contoh: 192.168.1.10:4179 atau alamat publik Playit beserta port.');
+      return this.status('Masukkan alamat server dari PC pusat, misalnya 192.168.1.10:4179.');
     }
     $('#create').disabled = $('#enter').disabled = true;
     this.status('Menghubungkan…');
@@ -283,9 +343,12 @@ export class Online {
     }, 3000);
     ws.onopen = () => {
       if (ws !== this.socket) return;
+      this.connected = true;
+      this.connectedEndpoint = $('#endpoint').value.trim();
+      $('#create').disabled = $('#enter').disabled = false;
+      this.status('Terhubung ke server LAN.');
       ping();
-      const { kit, characterIndex: character, laps, course } = this.settings;
-      this.send(type, { code, kit, character, laps, course });
+      sendAction();
     };
     ws.onmessage = ({ data }) => {
       if (ws !== this.socket) return;
@@ -300,7 +363,7 @@ export class Online {
     ws.onclose = (e) => {
       if (ws !== this.socket) return;
       if (!this.done) {
-        const roomError = e.code === 4001 || (e.code >= 4101 && e.code <= 4104);
+        const roomError = e.code === 4001 || (e.code >= 4101 && e.code <= 4106);
         this.fail(e.reason || 'Server multiplayer tidak dapat dihubungi atau koneksi terputus.', roomError ? 'room' : 'connection', e.code);
       }
     };
@@ -326,6 +389,18 @@ export class Online {
       case 'room':
         this.renderRoom(m);
         break;
+      case 'directory': {
+        const list = this.$('#availableRooms');
+        list.replaceChildren(...(m.rooms || []).map(room => {
+          const row = document.createElement('li'), button = document.createElement('button');
+          button.textContent = room.code + ' · ' + room.players + '/4';
+          button.disabled = room.players >= 4;
+          button.onclick = () => { this.$('#code').value = room.code; this.connect('join'); };
+          row.append(button); return row;
+        }));
+        if (!m.rooms?.length) { const row = document.createElement('li'); row.textContent = 'Belum ada room.'; list.append(row); }
+        break;
+      }
       case 'load':
         this.loading = true;
         this.dialog.close();
@@ -379,7 +454,7 @@ export class Online {
       ...m.players.map((p, i) => {
         const row = document.createElement('li');
         row.textContent =
-          CHARACTERS[p.character].name +
+          (p.name || CHARACTERS[p.character].name) +
           (i === 0 ? ' · Pemilik' : '') +
           (p === me ? ' · Kamu' : '') +
           (p.ready ? '   ✓ Siap' : '   · Menunggu');

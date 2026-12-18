@@ -1,7 +1,8 @@
 {
   "name": "blessing-kart-racing",
   "productName": "Blessing Kart Racing",
-  "version": "1.3.0",
+  "version": "1.4.0",
+  "type": "module",
   "main": "desktop.cjs",
   "private": true,
   "license": "MIT"

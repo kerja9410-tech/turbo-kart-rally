@@ -1,4 +1,20 @@
-# Multiplayer Blessing Kart Racing
+# Blessing Kart Racing v1.4.0 LAN
+
+## Mulai di jaringan kantor
+
+1. Ekstrak seluruh ZIP di setiap PC, lalu buka **Blessing Kart Racing.exe**. Gunakan versi yang sama pada semua PC.
+2. Di PC pusat, klik **AKTIFKAN SERVER LAN**. Tunggu **SERVER LAN AKTIF** lalu salin alamat yang ditampilkan. Jika ada beberapa adapter, pilih alamat Ethernet atau Wi-Fi yang dipakai kantor.
+3. Di PC lain, klik **MULTIPLAYER**, pilih pembalap dan kart, isi nama serta alamat server, lalu klik **Hubungkan**. Buat room atau masukkan kode dari pemilik room. **Daftar room** menampilkan room yang masih di lobi.
+4. Pemilik memilih lintasan dan lap. Semua pemain klik **Siap**, lalu pemilik klik **Mulai balapan**. PC pusat dapat ikut melalui **Masuk multiplayer**.
+5. Biarkan aplikasi di PC pusat terbuka. Server tetap berjalan saat kembali ke menu atau saat bermain. **Matikan server** akan memutuskan pemain yang masih terhubung.
+
+Satu server mendukung empat room dengan maksimal empat pemain per room. Koneksi LAN memakai TCP WebSocket pada port 4179. Bila port tersebut sibuk, aplikasi mencoba port berikutnya dan menampilkan alamat lengkap yang harus dibagikan. LAN tidak membutuhkan internet, Playit, Node.js terpisah, atau perintah CMD.
+
+Jika koneksi gagal, gunakan **Cek koneksi** dan **Coba lagi**. Periksa alamat dan port, jaringan yang sama, serta kebijakan isolasi klien Wi-Fi. Pada PC pusat, **Izinkan di Firewall Windows** meminta persetujuan administrator untuk aturan masuk khusus aplikasi, port, jaringan privat, dan subnet lokal. Hubungi TI jika kebijakan perusahaan membatasi perubahan tersebut. Aturan firewall tidak menonaktifkan perlindungan Windows.
+
+Mode Playit lama tersedia secara opsional di panel server. Mode ini memerlukan layanan Playit yang sudah dikonfigurasi dan tidak diperlukan untuk LAN.
+
+## Catatan versi sebelumnya
 
 ## Mulai di Windows
 

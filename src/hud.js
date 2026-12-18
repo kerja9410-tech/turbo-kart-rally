@@ -392,7 +392,7 @@ export class HUD {
     // opponents first (back to front by place), then player on top
     for (let i = karts.length - 1; i >= 0; i--) {
       const k = karts[i];
-      if (k === player || !k.position) continue;
+      if (k === player || k.dnf || !k.position) continue;
       const [x, y] = this._mp(k.position.x, k.position.z);
       g.fillStyle = k.character ? hex(k.character.color) : '#ccc';
       g.strokeStyle = '#111'; g.lineWidth = 4;
@@ -523,14 +523,14 @@ export class HUD {
 
     // standings
     const standings = (race && race.standings) || karts || [];
-    const sk = standings.map((k) => k.index).join(',');
+    const sk = standings.map((k) => k.index + (k.dnf ? 'x' : '')).join(',');
     if (sk !== this._standKey) {
       this._standKey = sk;
       for (let i = 0; i < this.standRows.length; i++) {
         const row = this.standRows[i], k = standings[i];
         if (!k) { row.row.style.display = 'none'; continue; }
         row.row.style.display = '';
-        row.pos.textContent = i + 1;
+        row.pos.textContent = k.dnf ? '×' : i + 1;
         row.chip.style.background = k.character ? hex(k.character.color) : '#888';
         row.name.textContent = k.racerName || k.character?.name || '?';
         row.row.classList.toggle('me', k === player);

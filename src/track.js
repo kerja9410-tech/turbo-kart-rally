@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bus } from './events.js';
 import * as TX from './track-textures.js';
 import { createEnvironment } from './environment.js';
-import { courses } from './courses.mjs';
+import { courses, boxOffsets } from './courses.mjs';
 const SCALE = 1.15;
 const N = 2000;                 // centerline samples
 const HALF_W = 12;              // road half width (roadWidth = 24)
@@ -76,6 +76,7 @@ function smoothCircular(arr, radius, passes = 1) {
 }
 
 export function createTrack(scene, renderer, course = 'bay') {
+  const info = courses.find(c => c.id === course) || courses[0];
   const village = course === 'desa';
   const CP = village ? villagePoints : bayPoints;
   const scale = village ? 1 : SCALE;
@@ -282,10 +283,9 @@ export function createTrack(scene, renderer, course = 'bay') {
 
   // Item box rows
   const itemBoxPositions = [];
-  const itemRowIdx = (village ? [1.25, 5.35, 8.4, 11.6, 15.5, 19.3, 23.5, 26.4, 29.2]
-    : [1.25, 6.5, 9.2, 12.5, 16.4, 21.6]).map(nearestToCP);
+  const itemRowIdx = info.itemRows.map(nearestToCP);
   for (const i of itemRowIdx) {
-    for (const lat of [-8, -4, 0, 4, 8]) {
+    for (const lat of boxOffsets) {
       itemBoxPositions.push(new THREE.Vector3(px[i] + rx[i] * lat, py[i] + 1.4, pz[i] + rz[i] * lat));
     }
   }
@@ -730,7 +730,7 @@ export function createTrack(scene, renderer, course = 'bay') {
 
   // ------------------------------------------------------------------ Track object
   Object.assign(track, {
-    name: courses.find(c => c.id === course)?.name || courses[0].name,
+    name: info.name,
     curve,
     length,
     roadWidth: HALF_W * 2,

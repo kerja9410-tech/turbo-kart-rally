@@ -348,7 +348,7 @@ export class AIDriver {
     const karts = ctx.karts;
     if (Array.isArray(karts)) {
       for (const o of karts) {
-        if (!o || o === kart) continue;
+        if (!o || o.dnf || o === kart) continue;
         const dx = o.position.x - kart.position.x, dz = o.position.z - kart.position.z;
         const ahead = dx * fx + dz * fz;
         if (ahead < 0.5 || ahead > 14) continue;
@@ -459,7 +459,7 @@ export class AIDriver {
     const h = kart.heading;
     const fx = Math.sin(h), fz = Math.cos(h), rx = -Math.cos(h), rz = Math.sin(h);
     for (const o of karts) {
-      if (!o || o === kart) continue;
+      if (!o || o.dnf || o === kart) continue;
       const dx = o.position.x - kart.position.x, dz = o.position.z - kart.position.z;
       const ahead = dx * fx + dz * fz;
       const side = dx * rx + dz * rz;

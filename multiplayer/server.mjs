@@ -2,7 +2,7 @@
 import { createServer } from 'node:http';
 import { randomInt } from 'node:crypto';
 import { WebSocketServer, WebSocket } from 'ws';
-import { courses, validLaps } from '../src/courses.mjs';
+import { courses, validLaps, boxOffsets, boxRespawn } from '../src/courses.mjs';
 import { validate } from '../src/catalog.mjs';
 import { CHARACTERS, ITEMS } from '../src/config.js';
 
@@ -161,6 +161,8 @@ function message(p, m) {
     if (r.players.every((q) => q.loaded)) {
       r.start = now + 4000;
       r.phase = 'race';
+      const rows = courses.find((c) => c.id === r.course).itemRows;
+      r.boxes = new Array(rows.length * boxOffsets.length).fill(0);
       r.deadline = r.start + 1800000;
       broadcast(r, { type: 'go', start: r.start });
     }
@@ -168,6 +170,11 @@ function message(p, m) {
   }
   if (r.phase !== 'race' || now < r.start || p.finish || p.left) return;
   if (m.type === 'drive') return drive(r, p, m, now);
+  if (m.type === 'box' && Number.isInteger(m.index) && now >= r.boxes[m.index]) {
+    r.boxes[m.index] = now + boxRespawn * 1000;
+    broadcast(r, { type: 'box', index: m.index, from: p.id });
+    return;
+  }
   if (m.type === 'effect' && p.effects < 6) {
     const event = validate({
       triggerId: m.triggerId,

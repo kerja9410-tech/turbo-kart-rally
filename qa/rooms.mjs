@@ -53,6 +53,11 @@ try {
   await until(() => all.every((p) => p.go));
   assert(all.every((p) => p.go.start === host.go.start));
   await sleep(host.go.start - Date.now() + 50);
+  host.msg('box', { index: 1 });
+  await until(() => all.every((p) => p.box?.from === host.welcome.id));
+  peers[0].msg('box', { index: 1 });
+  await sleep(100);
+  assert(all.every((p) => p.box.from === host.welcome.id));
   const drive = async (t) => {
     all.forEach((p, i) => p.msg('drive', { pose: [i, ...Array(15).fill(0)], t }));
     await sleep(80);

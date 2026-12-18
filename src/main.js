@@ -189,9 +189,11 @@ function buildWorld({ mode, online = null, course, characterIndex = 0, difficult
 
   const { Kart } = mods.kart;
   for (let i = 0; i < chars.length; i++) {
-    const character = chars[i % chars.length];
+    const character = chars[i];
     const isPlayer = roster ? roster[i].id === online.id : mode === 'race' && i === 0;
-    const model = makeKartModel({...character,kit:roster ? roster[i].kit : isPlayer?lastSettings.kit:['Sprint','Rally','Classic'][CHARACTERS.indexOf(character)%3]});
+    const kit = roster ? roster[i].kit : isPlayer ? lastSettings.kit
+      : ['Sprint', 'Rally', 'Classic'][CHARACTERS.indexOf(character) % 3];
+    const model = makeKartModel({ ...character, kit });
     const kart = new Kart({ scene: w.scene, track: w.track, character, isPlayer, index: i, model });
     if (roster) {
       kart.remote = !isPlayer;
@@ -202,17 +204,12 @@ function buildWorld({ mode, online = null, course, characterIndex = 0, difficult
     if (isPlayer) w.player = kart;
   }
 
-  // grid order: player mid-pack (slot 4 or 5), others shuffled
-  const gridOrder = new Array(RACE.racers);
-  const rest = shuffle(w.karts.filter((k) => k !== w.player));
-  if (w.player) {
-    const slot = 4 + ((Math.random() * 2) | 0);
-    gridOrder[slot] = w.player;
-  }
-  for (let i = 0; i < gridOrder.length; i++) if (!gridOrder[i]) gridOrder[i] = rest.shift();
+  // In multiplayer every client uses the server's room order.
+  const gridOrder = roster ? w.karts : shuffle(w.karts.filter(k => k !== w.player));
+  if (!roster && w.player) gridOrder.splice(4 + ((Math.random() * 2) | 0), 0, w.player);
 
   w.race = new RaceManager({ track: w.track, karts: w.karts, player: w.player, laps, silent: mode !== 'race' });
-  w.race.placeOnGrid(roster ? w.karts : gridOrder);
+  w.race.placeOnGrid(gridOrder);
 
   const AIClass = (mods.ai && mods.ai.AIDriver) || null;
   for (const k of w.karts) {

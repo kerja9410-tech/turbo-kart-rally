@@ -1,6 +1,7 @@
 // Items: item boxes, roulette, projectiles & hazards. See ARCHITECTURE.md §3.
 import * as THREE from 'three';
 import { PHYSICS, ITEMS } from './config.js';
+import { boxRespawn } from './courses.mjs';
 import { bus } from './events.js';
 
 // models.js is owned by another agent; load it defensively so a missing/broken module never breaks items.
@@ -15,7 +16,7 @@ try {
 // ---------------------------------------------------------------------------------------------
 // Tuning
 // ---------------------------------------------------------------------------------------------
-const BOX_RESPAWN = 2.0;
+
 const BOX_SCALE_IN = 0.4;
 const BOX_PICK_RADIUS = 1.2;
 const ROULETTE_PLAYER = 1.6;
@@ -227,7 +228,7 @@ export class ItemSystem {
       const holder = buildItemVisual('item_box');
       holder.position.copy(base);
       this.group.add(holder);
-      this.boxes.push({ base, holder, active: true, timer: 0, scaleT: 1, phase: i * 0.7 });
+      this.boxes.push({ index: i, base, holder, active: true, timer: 0, scaleT: 1, phase: i * 0.7 });
     }
   }
 
@@ -309,24 +310,33 @@ export class ItemSystem {
 
       if (b.scaleT < 0.5) continue;
       for (const k of this.karts) {
-        if (!k || k.remote || !k.position) continue;
+        if (!k || k.remote || (this.online && k.finished) || !k.position) continue;
         const r = kartRadius(k) + BOX_PICK_RADIUS;
         const dx = k.position.x - b.base.x, dz = k.position.z - b.base.z;
         const dy = (k.position.y + 0.6) - b.base.y;
         if (dx * dx + dz * dz < r * r && Math.abs(dy) < 2.6) {
-          this._pickupBox(b, k);
+          if (!this.online) this._pickupBox(b, k);
+          else if (!(b.retry > t)) {
+            b.retry = t + .5;
+            this.online.send('box', { index: b.index });
+          }
           break;
         }
       }
     }
   }
 
+  takeOnlineBox(index, kart) {
+    const box = this.boxes[index];
+    if (box && kart) this._pickupBox(box, kart);
+  }
+
   _pickupBox(b, kart) {
     b.active = false;
-    b.timer = BOX_RESPAWN;
+    b.timer = boxRespawn;
     b.holder.visible = false;
     bus.emit('item:pickup', { kart, position: b.base });
-    if (kart.item == null && !this.roulettes.has(kart) && !kart.finished) {
+    if (!kart.remote && kart.item == null && !this.roulettes.has(kart) && !kart.finished) {
       const final = this._rollItem(kart);
       const dur = kart.isPlayer ? ROULETTE_PLAYER : ROULETTE_AI_MIN + Math.random() * (ROULETTE_AI_MAX - ROULETTE_AI_MIN);
       this.roulettes.set(kart, { timer: 0, duration: dur, final, display: ROULETTE_CYCLE[(Math.random() * ROULETTE_CYCLE.length) | 0], cycleTimer: 0 });
@@ -443,7 +453,7 @@ export class ItemSystem {
   _lightning(by) {
     bus.emit('item:lightning', { by });
     for (const k of this.karts) {
-      if (!k || k === by) continue;
+      if (!k || k.dnf || k === by) continue;
       if (finite(k.starTimer) > 0) continue;
       k.applyHit?.('shrink');
       // lose held item (and roulette)
@@ -570,7 +580,7 @@ export class ItemSystem {
   _leader() {
     let best = null, bestScore = -Infinity;
     for (const k of this.karts) {
-      if (!k) continue;
+      if (!k || k.dnf || (this.online && k.finished)) continue;
       let score;
       if (Number.isFinite(k.place)) score = -k.place * 1000;
       else if (Number.isFinite(k.raceProgress)) score = k.raceProgress;
@@ -589,7 +599,7 @@ export class ItemSystem {
     const fwd = kartForward(kart, _v3);
     let best = null, bestD = Infinity;
     for (const k of this.karts) {
-      if (!k || k === kart || !k.position) continue;
+      if (!k || k.dnf || k === kart || !k.position) continue;
       _v2.subVectors(k.position, kart.position);
       if (_v2.dot(fwd) <= 0) continue;
       const d = _v2.lengthSq();
@@ -826,7 +836,7 @@ export class ItemSystem {
       if (e.type === 'banana' && e.flying && e.vel.y > 0) continue;
       // vs karts
       for (const k of karts) {
-        if(!k||!k.position||k.ghost||k.lift>0)continue;
+        if(!k||k.dnf||!k.position||k.ghost||k.lift>0)continue;
         if (k === e.owner && e.age < OWNER_GRACE) continue;
         const r = kartRadius(k) + e.radius;
         const dx = k.position.x - e.pos.x, dz = k.position.z - e.pos.z;

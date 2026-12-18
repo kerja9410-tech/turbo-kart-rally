@@ -25,7 +25,13 @@ async function setup(b, i) {
   if (!process.env.DRAW)
     await p.route('**/src/main.js', async (r) => {
       const response = await r.fetch();
-      await r.fulfill({ response, body: (await response.text()).replace('composer.render(dt);', '') });
+      await r.fulfill({
+        response,
+        body: (await response.text()).replace(
+          'composer.render(dt);',
+          'window.capture=()=>{composer.render(dt);return canvas.toDataURL("image/jpeg",.94)}',
+        ),
+      });
     });
   await p.addInitScript(() => {
     localStorage.bkrTriggers = JSON.stringify({ S01: { key: 'F7' } });
@@ -48,6 +54,7 @@ async function setup(b, i) {
   await p.selectOption('#mode', 'Multiplayer');
   await p.locator('.card').nth(i).click();
   await p.click('.race-btn');
+  if (process.env.ENDPOINT) await p.fill('#endpoint', process.env.ENDPOINT);
   return p;
 }
 async function all(fn) {
@@ -84,6 +91,10 @@ async function all(fn) {
         [count, track, laps],
       ),
     );
+    if (process.env.CAPTURE) {
+      require('node:fs').mkdirSync('.work', { recursive: true });
+      await host.screenshot({ path: '.work/lobby.png' });
+    }
     await all((p) => p.click('#ready'));
     await host.click('#start');
     await all((p) => p.waitForFunction(() => __game.state === 'racing'));
@@ -128,6 +139,14 @@ async function all(fn) {
       'PASS boost, freeze, dragon',
       await all((p) => p.evaluate(() => __game.world.karts[0].hitKind)),
     );
+    if (process.env.CAPTURE && !process.env.DRAW)
+      await all(async (p) => {
+        const data = await p.evaluate(() => capture());
+        require('node:fs').writeFileSync(
+          '.work/dragon-' + pages.indexOf(p) + '.jpg',
+          Buffer.from(data.split(',')[1], 'base64'),
+        );
+      });
     await all((p) => p.waitForFunction(() => !__game.world.scene.getObjectByName('live-C01')));
     await host.evaluate(() => {
       __game.world.player.item = 'lightning';

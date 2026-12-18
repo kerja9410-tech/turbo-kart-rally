@@ -19,3 +19,8 @@ Dua profil Chromium lokal melalui menu, kode, siap, GO, gas manual lalu Autopilo
 Jalur baru 3413,99 m, 31 titik kontrol, 45 kotak, dua ramp, jembatan, sawah bertingkat, rumah, warung, bendera, kelapa dan perbukitan. Semua model dibuat dengan geometri dan CanvasTexture proyek. Tidak ada aset pihak ketiga baru.
 
 DRAW=1 node qa/courses.cjs lulus dengan Chromium dan simulasi dipercepat 30 langkah/detik simulasi. Menu, daftar 25 trigger di Studio, respawn, 1000 sampel jalur, checkpoint, 7 AI dan item diuji. Autopilot finis 1 dan 10 lap Desa, 5 lap Teluk. Endless masuk lap berikutnya. Tiga frame 3D desa dilihat pada mode Low dengan SwiftShader. Belum ada tolok ukur FPS GPU fisik. Tambahan rumpun padi dan pagar beranda akan diuji ulang.
+
+## Empat klien dan item
+- Desa, empat profil Chromium, gas manual lalu Autopilot. Empat melihat kondisi boost, beku, tumble dan shrink dari Lightning yang diberikan oleh tes. Satu profil ditutup. Tiga lainnya menyelesaikan satu lap dengan urutan dan waktu identik (103,175 / 104,128 / 104,778 detik) serta satu DNF.
+- Tes pertama empat klien tidak mendeteksi hit C01. Serangan bisa meleset dari mobil. Uji ulang memanggil respawn biasa ke tengah jalur saat menguji C01 intensitas 3. Dua frame 3D terpisah dari tes dua klien Teluk memperlihatkan naga dan semburan api dari kedua kamera di docs/screenshots/dragon-0.jpg dan dragon-1.jpg.
+- Ditambahkan keputusan server untuk perebutan kotak dan waktu muncul kembali. Tes protokol dua klaim kotak yang sama lulus. Hasil roulette, proyektil dan tabrakan tetap dihitung di klien. Mobil DNF disembunyikan.

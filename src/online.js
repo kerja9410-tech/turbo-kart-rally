@@ -178,6 +178,9 @@ export class Online {
         if (w) this.hud.toast('Pemain ' + (this.kart(m.id).index + 1) + ' terputus');
         else this.status('Pemain terputus. Pemain pertama menjadi pemilik.');
         break;
+      case 'box':
+        if (Number.isInteger(m.index)) w.items?.takeOnlineBox(m.index, this.kart(m.from));
+        break;
       case 'item':
         if (w && ITEMS.includes(m.item)) {
           const k = this.kart(m.from);
@@ -233,6 +236,8 @@ export class Online {
   }
   attach(w, countdown) {
     this.world = w;
+    this.loading = false;
+    if (w.items) w.items.online = this;
     this.countdown = countdown;
     this.lastSent = 0;
     this.startTime = null;
@@ -240,7 +245,12 @@ export class Online {
       if (k.remote) {
         k.relay = new Queue((e, q) => playEffect(w, e, q, this.audio, this.kart(e.netTarget), k));
       }
-    this.send('loaded');
+    // Give the renderer a frame to compile the course before the shared countdown.
+    requestAnimationFrame(() => {
+      if (this.world !== w) return;
+      this.send('ping', { sent: Date.now() });
+      this.send('loaded');
+    });
   }
   effect(e, k) {
     const { triggerId, duration, intensity, quantity } = e;

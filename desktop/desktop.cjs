@@ -119,6 +119,29 @@ async function start() {
       }; tick();
     })`);
     const click = selector => run('document.querySelector(' + JSON.stringify(selector) + ').click()');
+    const peers = [];
+    const waitNode = async test => {
+      const until = Date.now() + 15000;
+      while (!test()) {
+        if (Date.now() > until) throw Error('Peer timeout');
+        await new Promise(resolve => setTimeout(resolve, 50));
+      }
+    };
+    const peer = async code => {
+      const WebSocket = require('./multiplayer/node_modules/ws');
+      const ws = new WebSocket('ws://127.0.0.1:' + hostingPort);
+      peers.push(ws);
+      ws.on('message', bytes => {
+        const message = JSON.parse(bytes.toString());
+        ws[message.type] = message;
+        if (message.type === 'load') ws.send(JSON.stringify({ type:'loaded' }));
+      });
+      await once(ws, 'open');
+      ws.send(JSON.stringify({ type:code ? 'join' : 'create', code, character:0, kit:'Classic', course:'bay', laps:1 }));
+      await waitNode(() => ws.room);
+      return ws;
+    };
+    let hostingPort;
     try {
       await waitFor("window.__game?.state === 'title' && !!document.querySelector('.title-server')");
       const visible = await run("['.title-solo','.title-server','.title-multiplayer'].every(s => { const e=document.querySelector(s); return e && e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== 'hidden'; })");
@@ -134,14 +157,37 @@ async function start() {
       await click('.title-server');
       await waitFor("document.querySelector('#serverState')?.dataset.active === 'true'");
       const hosting = await host.status();
+      hostingPort = hosting.port;
       const lan = hosting.lanAddresses[0];
       const lanReachable = !lan || (await control.probeWs('ws://' + lan)).ok;
       await click('#useLocal');
       await waitFor("window.__game.online.connected");
       await click('#create');
       await waitFor("!document.querySelector('section#room').hidden && /^[0-9]{6}$/.test(document.querySelector('#number').textContent)");
+      const code = await run("document.querySelector('#number').textContent");
+      const guest = await peer(code);
+      await click('#ready');
+      guest.send(JSON.stringify({ type:'ready', ready:true }));
+      await waitFor("!document.querySelector('#start').disabled");
+      await click('#start');
+      await waitFor("!!window.__game.online.startTime");
+      await run('window.__game.goToTitle()');
+      await waitFor("window.__game.state === 'title'");
+      const owner = await peer();
+      await click('.title-multiplayer');
+      await waitFor("!!document.querySelector('#online[open] #playerName')");
+      await run('document.querySelector("#endpoint").value = ' + JSON.stringify(hosting.localAddress));
+      await click('#connectServer');
+      await waitFor("window.__game.online.connected");
+      await click('#listRooms');
+      const ownerCode = owner.room.code;
+      await waitFor("Array.from(document.querySelectorAll('#availableRooms button')).some(e => e.textContent.startsWith('" + ownerCode + "'))");
+      await run("Array.from(document.querySelectorAll('#availableRooms button')).find(e => e.textContent.startsWith('" + ownerCode + "')).click()");
+      await waitFor("!document.querySelector('section#room').hidden && document.querySelector('#number').textContent === '" + ownerCode + "'");
       await click('#exitRoom');
       await click('#leave');
+      for (const ws of peers) ws.terminate();
+      await waitNode(() => host.status().players === 0);
       await click('.title-server');
       await waitFor("document.querySelector('#serverState')?.dataset.active === 'true'");
       await click('#stopServer');
@@ -155,6 +201,7 @@ async function start() {
       await host.stop();
       app.exit(ok && visible && hosting.active && lanReachable ? 0 : 2);
     } catch (error) { console.error(error); app.exit(2); }
+    finally { for (const ws of peers) ws.terminate(); }
   }
 }
 app.setAppUserModelId('id.blessing.kart.racing');

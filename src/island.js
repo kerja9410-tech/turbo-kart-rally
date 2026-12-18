@@ -1,4 +1,5 @@
 // Teluk Surya. Build reusable scenery once and batch the painted geometry by motif.
+import { village } from './village.js';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const V = (...a) => new T.Vector3(...a),
@@ -53,6 +54,7 @@ export function island(root, L, keep, height, rnd) {
     parent.add(mesh);
     return mesh;
   }
+  if (L.village) village(root,L,keep,height,{paint,box,roof,batch});
   const palm = [],
     meru = [],
     penjor = [],
@@ -69,9 +71,9 @@ export function island(root, L, keep, height, rnd) {
       };
       const j = i / 13,
         stand = i < 80 || i > 1930;
-      if (!stand && rnd() < 0.78) palm.push(at(4 + rnd() * 6, 1 + rnd() * 0.7, rnd() * tau));
+      if (!stand && rnd() < (L.village ? 0.12 : 0.78)) palm.push(at(4 + rnd() * 6, 1 + rnd() * 0.7, rnd() * tau));
       if (!stand && j % 3 === 0) penjor.push(at(1.8, 1 + rnd() * 0.3));
-      if (!stand && j % 11 === 0) meru.push(at(24 + rnd() * 13, 1.15 + rnd() * 0.95));
+      if (!L.village && !stand && j % 11 === 0) meru.push(at(24 + rnd() * 13, 1.15 + rnd() * 0.95));
       if ([91, 351, 754, 1482, 1833].includes(i)) gate.push(at(4, 1.1));
       if (!stand)
         for (let f = 0; f < 3; f++) {

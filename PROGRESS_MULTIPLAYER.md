@@ -14,3 +14,8 @@ Server Node + ws dibatasi 4 pemain/ruang, 45 pesan/detik/socket, 1536 byte/pesan
 
 ## Klien multiplayer
 Dua profil Chromium lokal melalui menu, kode, siap, GO, gas manual lalu Autopilot sampai finis Teluk Surya 1 lap. Hasil sama 54,990 dan 60,286 detik. Pada pengujian ini qa/online.cjs melewati render GPU akhir. S01 melalui F7, S06 dan C01 intensitas 3 membuat objek efek di kedua scene, dengan boost, beku dan tumble. Pengujian pertama gagal pada efek beruntun. Pembatas diubah ke enam efek per detik dengan cooldown per ID. Belum menguji semua efek atau TikTok. Penggunaan item disiarkan, pickup dan fisika lokal. Target berikutnya lintasan desa dan putus koneksi klien game.
+
+## Desa Padi Emas
+Jalur baru 3413,99 m, 31 titik kontrol, 45 kotak, dua ramp, jembatan, sawah bertingkat, rumah, warung, bendera, kelapa dan perbukitan. Semua model dibuat dengan geometri dan CanvasTexture proyek. Tidak ada aset pihak ketiga baru.
+
+DRAW=1 node qa/courses.cjs lulus dengan Chromium dan simulasi dipercepat 30 langkah/detik simulasi. Menu, daftar 25 trigger di Studio, respawn, 1000 sampel jalur, checkpoint, 7 AI dan item diuji. Autopilot finis 1 dan 10 lap Desa, 5 lap Teluk. Endless masuk lap berikutnya. Tiga frame 3D desa dilihat pada mode Low dengan SwiftShader. Belum ada tolok ukur FPS GPU fisik. Tambahan rumpun padi dan pagar beranda akan diuji ulang.

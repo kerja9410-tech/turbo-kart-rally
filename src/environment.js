@@ -603,7 +603,7 @@ gl_FragColor = vec4(col, 1.0);
       const x = cx + Math.cos(a) * rr, z = cz + Math.sin(a) * rr;
       const h = natural(x, z);
       if (h < WATER + 0.3) continue;
-      const s = spot(x, z, 6);
+      const s = spot(x, z, L.village ? 34 : 6);
       if (!s.ok) continue;
       const y = heightAt(x, z);
       if (y < WATER + 0.3) continue;
@@ -724,7 +724,7 @@ gl_FragColor = vec4(col, 1.0);
 
   // ------------------------------------------------------------------ lighthouse + boats
   const boats = [];
-  {
+  if (!L.village) {
     const dir = new THREE.Vector2(L.lake.x - cx, L.lake.z - cz).normalize();
     // walk outward from the island centre until we find the coast
     let lx = cx, lz = cz;

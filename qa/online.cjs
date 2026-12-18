@@ -4,6 +4,7 @@ const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 
 const count = Number(process.env.PLAYERS || 2);
+const laps = Number(process.env.LAPS || 1);
 const track = process.env.COURSE || 'bay';
 const errors = [];
 const pages = [];
@@ -73,14 +74,14 @@ async function all(fn) {
       await p.waitForSelector('#room:visible');
     }
     await host.selectOption('#course', track);
-    await host.selectOption('#laps', '1');
+    await host.selectOption('#laps', String(laps));
     await all((p) =>
       p.waitForFunction(
-        ([n, c]) =>
+        ([n, c, total]) =>
           __game.online.room?.players.length === n &&
-          __game.online.room.laps === 1 &&
+          __game.online.room.laps === total &&
           __game.online.room.course === c,
-        [count, track],
+        [count, track, laps],
       ),
     );
     await all((p) => p.click('#ready'));
@@ -118,6 +119,9 @@ async function all(fn) {
     await all((p) => p.waitForFunction(() => __game.world.karts[0].boostTimer > 0));
     await trigger('S06');
     await all((p) => p.waitForFunction(() => __game.world.karts.some((k) => k.frozen)));
+    // Dragon breath targets the racing line and can miss the outside lane.
+    // Use normal recovery to put the host in its path for this hit test.
+    await host.evaluate(() => __game.world.player.respawn());
     await trigger('C01');
     await all((p) => p.waitForFunction(() => __game.world.karts[0].spinTimer > 0));
     console.log(
@@ -149,7 +153,10 @@ async function all(fn) {
       p.evaluate(() => __game.world.race.results.map((r) => [r.name, r.time, r.dnf])),
     );
     for (const rows of results) assert.deepEqual(rows, results[0]);
+    assert.equal(results[0].filter((row) => row[2]).length, process.env.DROP ? 1 : 0);
     assert(results[0].every((row) => row[1] > 0 || row[2]));
+    for (const times of await all((p) => p.evaluate(() => __game.world.player.lapTimes)))
+      assert.equal(times.length, laps);
     assert.deepEqual(errors, []);
     console.log('PASS', results[0]);
     await all((p) => p.click('[data-act=menu]'));

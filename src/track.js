@@ -5,15 +5,14 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bus } from './events.js';
 import * as TX from './track-textures.js';
 import { createEnvironment } from './environment.js';
-
-const TRACK_NAME = 'Teluk Surya';
+import { courses } from './courses.mjs';
 const SCALE = 1.15;
 const N = 2000;                 // centerline samples
 const HALF_W = 12;              // road half width (roadWidth = 24)
 const GRID_CELL = 40;
 
 // Control points [x, y, z] (x/z scaled by SCALE). Race direction = list order. CP0 = start/finish line.
-const CP = [
+const bayPoints = [
   [0, 0, -60],      // 0  start / finish (main straight, heading +Z)
   [0, 0, 60],       // 1
   [2, 0, 175],      // 2
@@ -40,8 +39,19 @@ const CP = [
   [0, 0, -140],     // 23
 ];
 
-// Lagoon crossed by the bridge (world coords). Shared with environment.
-const LAKE = { x: 405, z: -205, r: 125 };
+// Village: the ridge, crossing at point 12, western switchbacks and home straight.
+const villagePoints = [
+ [0,2,-65], [0,2,70], [20,3,188], [100,7,272],
+ [215,11,266], [304,13,316], [405,10,298], [431,7,212],
+ [376,5,156], [306,4,114], [291,5,34], [366,8,-55],
+ [410,10,-146], [386,12,-238], [308,13,-295], [205,9,-274],
+ [120,6,-358], [8,5,-365], [-110,7,-292], [-214,10,-326],
+ [-314,14,-268], [-310,10,-146], [-390,6,-36], [-385,5,87],
+ [-299,4,154], [-204,3,119], [-183,2,15], [-240,3,-77],
+ [-203,5,-169], [-105,5,-215], [-20,3,-181],
+];
+
+const bayLake = { x: 405, z: -205, r: 125 };
 const WATER_LEVEL = -1;
 
 const smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -65,7 +75,11 @@ function smoothCircular(arr, radius, passes = 1) {
   return src;
 }
 
-export function createTrack(scene, renderer) {
+export function createTrack(scene, renderer, course = 'bay') {
+  const village = course === 'desa';
+  const CP = village ? villagePoints : bayPoints;
+  const scale = village ? 1 : SCALE;
+  const LAKE = village ? { x: 433, z: -144, r: 70 } : bayLake;
   const root = new THREE.Group();
   root.name = 'track';
   scene.add(root);
@@ -73,7 +87,7 @@ export function createTrack(scene, renderer) {
   const track = {};
 
   // ------------------------------------------------------------------ centerline
-  const pts = CP.map(([x, y, z]) => new THREE.Vector3(x * SCALE, y, z * SCALE));
+  const pts = CP.map(([x, y, z]) => new THREE.Vector3(x * scale, y, z * scale));
   const curve = new THREE.CatmullRomCurve3(pts, true, 'centripetal', 0.5);
   curve.arcLengthDivisions = 6000;
   curve.updateArcLengths();
@@ -229,8 +243,8 @@ export function createTrack(scene, renderer) {
   // ------------------------------------------------------------------ features
   const nearestToCP = (cpf) => {
     const i0 = Math.floor(cpf) % CP.length, i1 = (i0 + 1) % CP.length, f = cpf - Math.floor(cpf);
-    const x = (CP[i0][0] + (CP[i1][0] - CP[i0][0]) * f) * SCALE;
-    const z = (CP[i0][2] + (CP[i1][2] - CP[i0][2]) * f) * SCALE;
+    const x = (CP[i0][0] + (CP[i1][0] - CP[i0][0]) * f) * scale;
+    const z = (CP[i0][2] + (CP[i1][2] - CP[i0][2]) * f) * scale;
     return nearestGrid(x, z);
   };
 
@@ -252,6 +266,13 @@ export function createTrack(scene, renderer) {
     addPad(i, race[i]); addPad(i + padStep, race[(i + padStep) % N]);
   }
 
+  if (village) {
+    for (const cp of [17.2, 25.4, 29.3]) {
+      const i = nearestToCP(cp);
+      addPad(i, -4); addPad(i, 4);
+    }
+  }
+
   // Jump ramps
   const RAMP_LEN = Math.max(4, Math.round(9 / ds));
   const ramps = [];
@@ -261,7 +282,8 @@ export function createTrack(scene, renderer) {
 
   // Item box rows
   const itemBoxPositions = [];
-  const itemRowIdx = [1.25, 6.5, 9.2, 12.5, 16.4, 21.6].map(nearestToCP);
+  const itemRowIdx = (village ? [1.25, 5.35, 8.4, 11.6, 15.5, 19.3, 23.5, 26.4, 29.2]
+    : [1.25, 6.5, 9.2, 12.5, 16.4, 21.6]).map(nearestToCP);
   for (const i of itemRowIdx) {
     for (const lat of [-8, -4, 0, 4, 8]) {
       itemBoxPositions.push(new THREE.Vector3(px[i] + rx[i] * lat, py[i] + 1.4, pz[i] + rz[i] * lat));
@@ -700,7 +722,7 @@ export function createTrack(scene, renderer) {
   const layout = {
     N, ds, length, px, py, pz, rx, rz, tx, tz, head, kS, wallL, wallR, bridge, halfWidth: HALF_W,
     nearest: (x, z, noFallback = false) => { const i = nearestGrid(x, z, noFallback); return { i, d2: _nd2 }; },
-    lake: LAKE, waterLevel: WATER_LEVEL,
+    village, lake: LAKE, waterLevel: WATER_LEVEL,
     bounds: { minX, maxX, minZ, maxZ },
     boostPads, ramps, startPositions,
   };
@@ -708,7 +730,7 @@ export function createTrack(scene, renderer) {
 
   // ------------------------------------------------------------------ Track object
   Object.assign(track, {
-    name: TRACK_NAME,
+    name: courses.find(c => c.id === course)?.name || courses[0].name,
     curve,
     length,
     roadWidth: HALF_W * 2,

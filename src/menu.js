@@ -127,14 +127,26 @@ export class Menu {
         </div>
       </div>
       <div class="controls-help">${CONTROLS_HTML}</div>`;
-    this.mode=s.querySelector('#mode');this.kit=s.querySelector('#kit');
-this.track=s.querySelector('#track');
-    this.track.onchange=()=>{s.querySelector('#distance').textContent='INDONESIA  /  '+courses[this.track.selectedIndex].km+' KM'};
+    this.mode = s.querySelector('#mode');
+    this.kit = s.querySelector('#kit');
+    this.track = s.querySelector('#track');
+    this.track.onchange = () => {
+      s.querySelector('#distance').textContent = 'INDONESIA  /  ' + courses[this.track.selectedIndex].km + ' KM';
+    };
     this.track.onchange();
-    this.mode.onchange=()=>{this._refreshOpts();
-    s.querySelector('.race-btn').textContent=this.mode.value==='Multiplayer'?'LOBI':'RACE!';s.querySelector('#modeHint').textContent=({Multiplayer:'Buat atau gabung ruang online. Pilih pembalap dulu.',Manual:'Drive with WASD or a gamepad.',Autopilot:'AI drives and uses items for you.',Endless:'Unlimited laps. Press B for autopilot.','TikTok Interactive':'Autopilot on. Connect Blessfinity in the studio.'})[this.mode.value]};
-this.kit.onchange=()=>this._refreshPreview();
-const grid = s.querySelector('.sel-grid');
+    this.mode.onchange = () => {
+      this._refreshOpts();
+      s.querySelector('.race-btn').textContent = this.mode.value === 'Multiplayer' ? 'LOBI' : 'RACE!';
+      s.querySelector('#modeHint').textContent = ({
+        Multiplayer: 'Pilih pembalap, lalu buat atau gabung ruangan.',
+        Manual: 'Drive with WASD or a gamepad.',
+        Autopilot: 'AI drives and uses items for you.',
+        Endless: 'Unlimited laps. Press B for autopilot.',
+        'TikTok Interactive': 'Autopilot on. Connect Blessfinity in the studio.',
+      })[this.mode.value];
+    };
+    this.kit.onchange = () => this._refreshPreview();
+    const grid = s.querySelector('.sel-grid');
     this.cards = CHARACTERS.map((ch, i) => {
       const card = el('div', 'card', grid);
       card.style.setProperty('--kc', hex(ch.color));

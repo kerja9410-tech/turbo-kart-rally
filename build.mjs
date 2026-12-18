@@ -9,6 +9,10 @@ for (const src of [
   'Start-Game.cmd',
   'LICENSE',
   'docs/BLESSFINITY.md',
+  'docs/MULTIPLAYER.md',
+  'multiplayer/server.mjs',
+  'multiplayer/package.json',
+  'multiplayer/package-lock.json',
   'README.md',
 ]) {
   await cp(src, folder + '/' + src, { recursive: true });

@@ -2,7 +2,7 @@ name: Build Blessing Kart for Windows
 
 on:
   push:
-    branches: [blessing, main]
+    branches: [blessing, blessing-online, main]
   workflow_dispatch:
 
 permissions:
@@ -23,6 +23,12 @@ jobs:
         run: node qa/queue.mjs
       - name: Test custom keystrokes
         run: node qa/keystrokes.mjs
+      - name: Test laps
+        run: node qa/laps.mjs
+      - name: Install multiplayer dependencies
+        run: npm ci --prefix multiplayer --ignore-scripts
+      - name: Test rooms, checkpoint and DNF
+        run: node qa/rooms.mjs
       - name: Build and open Windows app
         run: node desktop/build-windows.mjs
       - name: Upload portable ZIP

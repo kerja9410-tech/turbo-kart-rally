@@ -24,3 +24,8 @@ DRAW=1 node qa/courses.cjs lulus dengan Chromium dan simulasi dipercepat 30 lang
 - Desa, empat profil Chromium, gas manual lalu Autopilot. Empat melihat kondisi boost, beku, tumble dan shrink dari Lightning yang diberikan oleh tes. Satu profil ditutup. Tiga lainnya menyelesaikan satu lap dengan urutan dan waktu identik (103,175 / 104,128 / 104,778 detik) serta satu DNF.
 - Tes pertama empat klien tidak mendeteksi hit C01. Serangan bisa meleset dari mobil. Uji ulang memanggil respawn biasa ke tengah jalur saat menguji C01 intensitas 3. Dua frame 3D terpisah dari tes dua klien Teluk memperlihatkan naga dan semburan api dari kedua kamera di docs/screenshots/dragon-0.jpg dan dragon-1.jpg.
 - Ditambahkan keputusan server untuk perebutan kotak dan waktu muncul kembali. Tes protokol dua klaim kotak yang sama lulus. Hasil roulette, proyektil dan tabrakan tetap dihitung di klien. Mobil DNF disembunyikan.
+
+## Build dan panduan
+- LAPS=2 CAPTURE=1 dengan dua klien Teluk Surya lulus. Waktu bersama 118,066 dan 118,665 detik, dua entri lap per pemain. Port server diganti ke 4180 untuk uji ini. Pengambilan frame hanya pada saat Dragon Attack, tanpa render terus-menerus.
+- node build.mjs berhasil. Pemeriksaan sintaks JS, qa/queue.mjs, qa/keystrokes.mjs, qa/laps.mjs dan qa/rooms.mjs lulus. Linux menolak build Windows sesuai pemeriksaan platform. Workflow Windows diperluas untuk cabang blessing-online, tes lap dan server. ZIP dirancang menyertakan sumber server opsional tanpa node_modules.
+- Panduan ada di docs/MULTIPLAYER.md. Perlu verifikasi artifact Windows, tes ulang empat pemain hingga finis, uji internet setelah ada izin hosting, serta tes panjang dan kombinasi trigger.

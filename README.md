@@ -1,12 +1,14 @@
 # Blessing Kart Racing
 
-Versi uji lokal · Teluk Surya, Indonesia
+Teluk Surya (2,12 km) dan Desa Padi Emas (3,41 km) · Indonesia
+
+**[Panduan multiplayer dan server](docs/MULTIPLAYER.md)** · Dua hingga empat slot. Pilih pembalap, Mode → Multiplayer → Lobi. Semua pemain perlu alamat server yang sama dan kode ruangan. Belum ada server publik bawaan.
 
 ## Aplikasi Windows x64
 
 Ekstrak seluruh isi **Blessing-Kart-Windows-x64.zip**. Buka **Blessing Kart Racing.exe** di dalam folder hasil ekstraksi. Biarkan semua file pendamping di folder yang sama. Aplikasi sudah menyertakan runtime dan server lokal di 127.0.0.1 port 4178. Menutup aplikasi menghentikan server itu. Pengaturan aplikasi terpisah dari profil browser.
 
-GitHub Actions menjalankan **Build Blessing Kart for Windows** saat kode masuk ke branch blessing atau main. Ambil ZIP di bagian Artifacts pada run yang berhasil. Untuk membuat ZIP sendiri, jalankan `node desktop/build-windows.mjs` dari akar source di Windows x64 dengan Node 24. Build pertama mengunduh runtime Electron, memverifikasi SHA-256 dan menguji pembukaan jendela game secara tersembunyi.
+GitHub Actions menjalankan **Build Blessing Kart for Windows** saat kode masuk ke branch blessing-online, blessing atau main. Di tab **Actions**, buka run sukses untuk cabang dan commit yang diinginkan, lalu unduh ZIP pada bagian **Artifacts**. Gunakan build dari blessing-online untuk fitur ini sebelum digabung ke blessing. Untuk membuat ZIP sendiri, jalankan `node desktop/build-windows.mjs` dari akar source di Windows x64 dengan Node 24. Build pertama mengunduh runtime Electron, memverifikasi SHA-256 dan menguji pembukaan jendela game secara tersembunyi.
 
 ## Versi browser
 
@@ -20,7 +22,7 @@ Biarkan terminal aktif selama bermain. Tekan Ctrl+C di terminal untuk berhenti. 
 
 ## Main
 
-Tekan Enter, pilih pembalap, mode, bodi mobil, kelas dan jumlah lap, lalu Race. Teluk Surya mempertahankan jalur Palm Cove. Classic, Sprint dan Rally adalah paket bodi kosmetik. Statistik mengikuti delapan pembalap. Manual memakai input pemain. Autopilot menyetir dan memakai item. Endless tidak memiliki lap akhir. TikTok Interactive menyalakan Autopilot dan mencoba koneksi ke server perantara lokal. Tekan B selama balapan untuk mengambil alih atau kembali ke Autopilot.
+Tekan Enter, pilih pembalap, mode, bodi mobil, lintasan dan kelas. Pilih 1–10 lap dengan panah di baris LAPS, lalu Race. Teluk Surya mempertahankan jalur Palm Cove. Classic, Sprint dan Rally adalah paket bodi kosmetik. Statistik mengikuti delapan pembalap. Manual memakai input pemain. Autopilot menyetir dan memakai item. Endless tidak memiliki lap akhir. TikTok Interactive menyalakan Autopilot dan mencoba koneksi ke server perantara lokal. Tekan B selama balapan untuk mengambil alih atau kembali ke Autopilot.
 
 | Tombol | Fungsi |
 |---|---|
@@ -28,7 +30,7 @@ Tekan Enter, pilih pembalap, mode, bodi mobil, kelas dan jumlah lap, lalu Race. 
 | Spasi saat berbelok | Drift, lepas untuk mini turbo |
 | E, X, Shift kiri | Gunakan item |
 | C | Lihat belakang |
-| Esc atau P | Jeda, ulang, keluar |
+| Esc atau P | Jeda, ulang, keluar saat offline. Konfirmasi keluar saat online |
 | G / M | Grafis dan volume / bisu |
 | T | Buka atau tutup Trigger Studio |
 | L | Peringkat penonton |
@@ -62,3 +64,10 @@ Jalankan `node qa/queue.mjs` dan `node qa/keystrokes.mjs` untuk menguji antrean 
 ## Lisensi
 
 Berbasis [Turbo Kart Rally](https://github.com/bridge-mind/turbo-kart-rally) © 2026 BridgeMind. Sertakan [LICENSE](LICENSE) dalam salinan atau distribusi substansial. Three.js r170 beserta addon berlisensi MIT di vendor/THREE-LICENSE.txt. Font Latin Lilita One, Nunito dan Racing Sans One dari paket Fontsource 5.3.1 disertakan bersama teks SIL Open Font License masing-masing di vendor/. Visual dunia dan audio dibentuk secara prosedural. Tidak ada file aset dari game referensi.
+
+## Tes tambahan multiplayer
+
+Dari akar source jalankan `node qa/laps.mjs`, `npm ci --prefix multiplayer --ignore-scripts`, lalu `node qa/rooms.mjs` dengan Node 24. Tes ruangan membuat proses server sementara. Untuk pengujian game, jalankan kedua server lokal seperti di [panduan](docs/MULTIPLAYER.md). Sediakan Playwright dan arahkan variabel lingkungan CHROME ke executable Chrome atau Chromium jika berbeda dari /usr/bin/chromium.
+
+- `node qa/courses.cjs` mempercepat simulasi offline. DRAW=1 menyimpan tiga frame 3D ke .work.
+- `node qa/online.cjs` memakai dua profil lokal, gas manual, tiga trigger, Lightning dan Autopilot. PLAYERS=4, COURSE=desa, LAPS=2, ENDPOINT dan DROP=1 merupakan opsi terpisah. Secara default pengujian ini melewati render GPU akhir. CAPTURE=1 menyimpan lobi dan satu frame naga per pemain. Gunakan DRAW=1 pada GPU yang mampu untuk render kontinu.

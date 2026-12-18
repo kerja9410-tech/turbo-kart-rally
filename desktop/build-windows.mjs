@@ -52,7 +52,12 @@ for (const path of ['index.html', 'src', 'vendor', 'server.mjs', 'LICENSE']) {
   await cp('dist/Blessing-Kart/' + path, join(dest, path), { recursive: true });
 }
 for (const path of ['package.json', 'desktop.cjs']) await cp('desktop/' + path, join(dest, path));
-for (const path of ['README.md', 'docs/BLESSFINITY.md']) await cp(path, join(folder, path));
+for (const path of ['README.md', 'docs/BLESSFINITY.md', 'docs/MULTIPLAYER.md']) await cp(path, join(folder, path));
+// Optional server source. Do not include a local profile, token or node_modules.
+for (const path of ['multiplayer/server.mjs','multiplayer/package.json','multiplayer/package-lock.json',
+  'src/config.js','src/catalog.mjs','src/courses.mjs','LICENSE']) {
+  await cp(path,join(folder,'Server',path),{recursive:true});
+}
 await writeFile(
   join(folder, 'MULAI DI SINI.txt'),
   [
@@ -62,6 +67,7 @@ await writeFile(
     'Buka Trigger studio dan klik Pilih tombol pada trigger yang kamu mau.',
     'Tekan tombol atau pilih dari daftar, lalu Simpan.',
     'Atur Keystroke yang sama di Blessfinity. Fokuskan game dan tunggu GO.',
+    'Multiplayer memerlukan server terpisah. Baca docs/MULTIPLAYER.md.',
     'Baca README.md untuk kontrol game dan docs/BLESSFINITY.md untuk API.',
   ].join('\r\n'),
 );

@@ -1,0 +1,67 @@
+# Multiplayer Blessing Kart Racing
+
+## Mulai di Windows
+
+1. Buka [Actions](https://github.com/kerja9410-tech/turbo-kart-rally/actions/workflows/windows.yml), pilih run **Build Blessing Kart for Windows** yang sukses di cabang **blessing-online**. Cocokkan commit antarpemain. Unduh **Blessing-Kart-Windows-x64.zip** dari **Artifacts**. GitHub mungkin meminta login. Artifact bisa kedaluwarsa.
+2. Ekstrak semuanya, buka **Blessing Kart Racing.exe**. Simpan file pendamping di folder yang sama. Game offline tidak perlu server multiplayer atau instalasi Node.
+3. Tekan Enter. Pilih pembalap dan bodi. Untuk offline pilih Track dan 1–10 pada LAPS, lalu Race. Endless tetap tanpa batas. Teluk Surya sekitar 2,12 km dan Desa Padi Emas sekitar 3,41 km.
+4. Untuk bermain bersama pilih **Mode → Multiplayer → Lobi**. Masukkan alamat server di layar lobi. Alamat disimpan di profil lokal. Masukkan hanya alamat dari penyelenggara tepercaya, tanpa token atau kata sandi.
+5. Pemain pertama klik **Buat ruangan** dan bagikan enam angka secara pribadi. Pemain lain pakai server yang sama, isi kode dan klik **Gabung**. Nomor P1–P4 mengikuti urutan daftar, termasuk bila karakter sama.
+6. Pemilik memilih lintasan dan lap di lobi. Perubahan pilihan menghapus status siap. Semua orang termasuk pemilik klik **Siap**. Setelah minimal dua orang siap dan tidak ada yang menunggu, pemilik klik **Mulai balapan**. Game menunggu semua klien memuat lalu menghitung mundur.
+7. Pakai WASD atau panah. Tekan B setelah GO untuk Autopilot. Esc atau P membuka pilihan keluar sambil balapan terus berjalan. Pertahankan jendela aktif. Sesudah finis tunggu tabel bersama lalu pilih Main Menu. Buat kode baru untuk pertandingan berikutnya.
+
+## Menjalankan dua program terpisah
+
+**Game** berjalan di tiap komputer. Versi Windows menjalankan server lokal internal pada 127.0.0.1 port 4178. Untuk versi browser dari source jalankan `node server.mjs` di akar proyek dan buka http://127.0.0.1:4177/. Server ini juga menangani API Blessfinity pribadi. Jangan buka port 4177 atau 4178 ke internet, jangan meneruskan API atau token ke layanan hosting.
+
+**Server multiplayer** cukup dijalankan satu kali per kelompok. Pasang Node.js 24 LTS dan npm di komputer penyelenggara. Buka terminal di akar source atau dalam folder **Server** dari ZIP Windows. Jalankan dua perintah berikut.
+
+```sh
+npm ci --prefix multiplayer --ignore-scripts
+node multiplayer/server.mjs
+```
+
+Perintah pertama mengunduh pustaka ws sesuai lockfile dan perlu internet saat pemasangan. Biarkan terminal kedua program tetap terbuka. Ctrl+C menghentikan server dan menghapus ruangan. Cek http://127.0.0.1:4179/health untuk respons OK.
+
+- **Satu PC** — gunakan alamat lobi `ws://127.0.0.1:4179` dan dua jendela browser yang terlihat berdampingan. Alternatifnya buka satu aplikasi Windows dan satu browser. Electron membatasi satu instance. Browser dapat memperlambat tab tersembunyi.
+- **LAN tepercaya** — di PowerShell set `$env:HOST="0.0.0.0"` sebelum menjalankan server multiplayer, lalu izinkan TCP 4179 hanya di jaringan privat. Gunakan IP LAN komputer itu, misalnya `ws://192.168.1.20:4179`. Setiap pemain tetap membuka game lokal sendiri.
+- **Internet** — alamat 127.0.0.1 selalu menunjuk komputer masing-masing. **Kode ruangan hanya berlaku di satu server aktif**. Kode tidak membuat server lokal dapat diakses teman dari luar jaringan.
+
+## Memasang server internet
+
+Belum ada endpoint publik yang disediakan. Setelah pemilik menyetujui hosting, gunakan layanan web Node yang mendukung koneksi WebSocket jangka panjang dan TLS, atau VPS. Contoh pengaturan untuk layanan web terkelola seperti Render berikut memakai akar repo cabang blessing-online atau isi folder Server saja.
+
+| Pengaturan | Nilai |
+|---|---|
+| Runtime | Node 24 |
+| Build | `npm ci --prefix multiplayer --ignore-scripts` |
+| Start | `node multiplayer/server.mjs` |
+| Environment | `HOST=0.0.0.0` dan PORT dari penyedia |
+| Health check | `/health` |
+| Replika | Satu proses aktif. Memori ruang tidak dibagi antarmesin |
+| Domain | HTTPS dengan WebSocket upgrade di jalur / |
+
+Di VPS jalankan proses dengan pengelola layanan agar otomatis hidup lagi. Biarkan server terikat pada loopback dan pasang reverse proxy ber-TLS di mesin yang sama. Contoh Caddyfile dengan DNS domain yang diarahkan ke VPS dan port publik 80/443 berikut memakai domain contoh.
+
+```caddyfile
+balap.example.com {
+    reverse_proxy 127.0.0.1:4179
+}
+```
+
+Uji `https://balap.example.com/health` dari jaringan lain. Berikan **wss://balap.example.com/** kepada semua pemain dan lakukan uji balapan dua jaringan sampai hasil tampil. Gunakan domain asli dan pastikan proxy tidak memutus WebSocket aktif. Periksa latensi, kehilangan koneksi, dan pemakaian CPU, memori serta transfer data. Tidak perlu GPU atau database untuk server ini. Biaya tergantung jam aktif, kapasitas, domain dan lalu lintas. Paket gratis bisa tidur atau membatasi koneksi. Gunakan satu instance selalu aktif saat live. Restart akan memutus pertandingan.
+
+## Gift dan keystroke
+
+Buka T atau Trigger Studio. Pilih tombol untuk setiap efek lalu simpan. Di Blessfinity masing-masing PC, petakan gift ke Keystroke dengan kombinasi yang sama. Fokuskan game dan tunggu GO. Coba tombol biasa atau Test di Studio dulu. Bila memakai API lokal, pilih Connect di panel Blessfinity seperti di [panduan integrasi](BLESSFINITY.md). Status Connected di panel itu hanya untuk integrasi lokal.
+
+- Efek pribadi menarget mobil pengirim. S06/S07 default ke lawan. Target simulasi mengikuti pengaturan Studio. Pengirim memilih kart target dan server meneruskan ID sumber, target, efek, durasi, jumlah dan intensitas. Nama, avatar, token, pemetaan tombol dan peringkat penonton tetap lokal.
+- Pengaturan enable membatasi pemicu dari perangkat sendiri. Peristiwa dari pemain lain diputar ulang untuk pertandingan. Reset effects hanya membersihkan antrean milik pengirim di PC itu. Hindari Stress ×50 saat online.
+- Semua 25 ID tetap tersedia. Uji lokal perwakilan mencakup S01 Nitro Boost, S06 Freeze Enemy dan C01 Dragon Attack. Naga menyembur di area lintasan sehingga mobil dapat menghindar. Belum memverifikasi 22 efek lain antarklien, termasuk Meteor Apocalypse, Giant Tornado, Alien Abduction dan Giant Monster. Efek serentak, cooldown, perlindungan dan waktu tampilan dapat berbeda. Blessfinity asli dan TikTok Live perlu uji langsung.
+
+## Batas uji
+
+- Maksimum empat pemain, tanpa AI pengisi slot. Server menyamakan konfigurasi, waktu mulai, progres dari laporan mobil, checkpoint tengah, lap, urutan dan waktu finis. Waktu finis memakai saat laporan diterima sehingga latensi berpengaruh. Satu mobil dikendalikan oleh satu klien. Mobil lain dihaluskan antar pembaruan hingga 20 kali/detik.
+- Server menerima klaim kotak pertama dan menyiarkan pemakaian item. Hasil undian, proyektil, tabrakan, posisi efek area dan kerusakan dihitung lokal. Ada risiko perbedaan antarklien. Gunakan bersama pemain tepercaya. Belum ada autentikasi, proteksi DDoS atau antikecurangan kompetitif. Terapkan batas koneksi per IP di hosting.
+- Batas per koneksi 45 pesan/detik, 1536 byte/pesan dan enam efek/detik dengan cooldown per ID. Batas server 256 koneksi, bukan kapasitas yang telah dibuktikan. Tidak ada pemulihan sesi. Jika pemilik keluar dari lobi, pemain pertama berikutnya mengambil alih. Putus saat memuat membatalkan ruang. Putus saat balapan menghasilkan DNF bila belum finis. Waktu tunggu lobi 15 menit, memuat 90 detik, balapan 30 menit atau dua menit setelah pemenang. Klien yang tidak mengirim progres selama 30 detik dapat terputus.
+- Pengujian dilakukan lokal. Internet lintas lokasi, sesi panjang, jaringan tidak stabil, perangkat Windows pengguna, dan beban TikTok Live belum diuji.

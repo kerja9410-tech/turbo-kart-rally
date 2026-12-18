@@ -8,3 +8,6 @@
 
 ## Lap
 Menu kini 1–10, default 3, migrasi indeks pilihan lama ke nilai lap. Tes node qa/laps.mjs menggerakkan progres sintetis melalui RaceManager untuk semua pilihan, termasuk melewatkan checkpoint dan memeriksa hasil. Lulus. Belum uji berkendara.
+
+## Server
+Server Node + ws dibatasi 4 pemain/ruang, 45 pesan/detik/socket, 1536 byte/pesan. node qa/rooms.mjs lulus dengan empat koneksi WebSocket sintetis, menolak yang kelima, memeriksa pengaturan, siap, jam mulai, checkpoint, pesan C01, satu putus dan hasil identik. Belum menunjukkan empat game berjalan. Server lokal Blessfinity tetap terikat ke 127.0.0.1.

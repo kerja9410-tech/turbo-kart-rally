@@ -42,3 +42,4 @@ DRAW=1 node qa/courses.cjs lulus dengan Chromium dan simulasi dipercepat 30 lang
 - Lobi kini menampilkan alamat yang gagal, petunjuk menjalankan server lokal, dan tombol Coba lagi.
 - ZIP Windows menambahkan `Server/Start-Multiplayer-Server.cmd` yang memeriksa Node.js, memasang `ws` saat pertama kali diperlukan, lalu menjalankan server. Panduan dan pemeriksaan isi ZIP di workflow diperbarui.
 - Tes Chromium lokal melewati urutan server mati → pesan bantuan → server hidup dan `/health` OK → Coba lagi → kode ruangan tampil. Lulus. Build Windows baru perlu diperiksa melalui Actions.
+- Windows Actions untuk commit `4cde9b1` berhasil pada run 50261694013. Pembukaan aplikasi tersembunyi, pemeriksaan file peluncur dalam ZIP dan upload artifact lulus. File `.cmd` belum dicoba langsung pada PC pengguna.

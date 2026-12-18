@@ -5,7 +5,7 @@ import { CHARACTERS, GAME_TITLE } from './config.js';
 const hex = (c) => '#' + (c >>> 0).toString(16).padStart(6, '0').slice(-6);
 const DIFFS = ['easy', 'normal', 'hard'];
 const DIFF_LABEL = { easy: '50cc · EASY', normal: '100cc · NORMAL', hard: '150cc · HARD' };
-const LAPS = [1, 3, 5];
+const LAPS = Array.from({ length: 10 }, (_, i) => i + 1);
 const STAT_KEYS = [['speed', 'SPEED', 'SPD'], ['accel', 'ACCEL', 'ACC'], ['handling', 'HANDLING', 'HDL'], ['weight', 'WEIGHT', 'WGT']];
 
 function el(tag, cls, parent, html) {
@@ -35,7 +35,7 @@ export class Menu {
     this.portraitFn = null;
     this.charIndex = 0;
     this.diffIndex = 1;
-    this.lapsIndex = 1;
+    this.lapsIndex = 2;
     this.zone = 'grid';
     this.optIndex = 0;
     this.pauseIndex = 0;
@@ -45,7 +45,8 @@ export class Menu {
       const s = JSON.parse(localStorage.getItem('tkr-settings') || '{}');
       if (s.charIndex >= 0 && s.charIndex < CHARACTERS.length) this.charIndex = s.charIndex;
       if (s.diffIndex >= 0 && s.diffIndex < DIFFS.length) this.diffIndex = s.diffIndex;
-      if (s.lapsIndex >= 0 && s.lapsIndex < LAPS.length) this.lapsIndex = s.lapsIndex;
+      const laps = s.laps ?? [1, 3, 5][s.lapsIndex];
+      if (LAPS.includes(laps)) this.lapsIndex = LAPS.indexOf(laps);
     } catch (e) { /* storage unavailable */ }
 
     this._buildTitle();
@@ -261,7 +262,7 @@ const grid = s.querySelector('.sel-grid');
   }
   _start() {
     if (this.screen !== 'select') return;
-    try { localStorage.setItem('tkr-settings', JSON.stringify({ charIndex: this.charIndex, diffIndex: this.diffIndex, lapsIndex: this.lapsIndex })); } catch (e) { /* ignore */ }
+    try { localStorage.setItem('tkr-settings', JSON.stringify({ charIndex: this.charIndex, diffIndex: this.diffIndex, laps: LAPS[this.lapsIndex] })); } catch (e) { /* ignore */ }
     bus.emit('ui:confirm');
     this.h.onStart && this.h.onStart(this.settings);
   }

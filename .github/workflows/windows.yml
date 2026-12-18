@@ -2,7 +2,7 @@ name: Build Blessing Kart for Windows
 
 on:
   push:
-    branches: [blessing, blessing-online, main]
+    branches: [blessing, blessing-online, blessing-online-playit, main]
   workflow_dispatch:
 
 permissions:
@@ -29,6 +29,8 @@ jobs:
         run: npm ci --prefix multiplayer --ignore-scripts
       - name: Test rooms, checkpoint and DNF
         run: node qa/rooms.mjs
+      - name: Test Playit UDP, mixed transports and multiple rooms
+        run: node qa/playit.mjs
       - name: Build and open Windows app
         run: node desktop/build-windows.mjs
       - name: Verify game and server in portable ZIP
@@ -41,12 +43,18 @@ jobs:
             foreach ($entry in @(
               'Blessing Kart Racing.exe', 'docs/MULTIPLAYER.md',
               'resources/app/src/online.js', 'resources/app/src/village.js',
+              'resources/app/src/multiplayer-endpoint.mjs',
+              'resources/app/multiplayer/playit.mjs',
+              'resources/app/multiplayer/udp-transport.mjs',
+              'resources/app/multiplayer/playit-server.mjs',
               'resources/app/multiplayer/server.mjs',
               'resources/app/multiplayer/node_modules/ws/package.json',
               'Server/multiplayer/server.mjs', 'Server/multiplayer/package.json',
               'Server/multiplayer/package-lock.json', 'Server/src/config.js',
               'Server/src/catalog.mjs', 'Server/src/courses.mjs',
-              'Server/Start-Multiplayer-Server.cmd'
+              'Server/Start-Multiplayer-Server.cmd', 'Server/Start-Playit-Server.cmd',
+              'Server/multiplayer/playit-server.mjs', 'Server/multiplayer/udp-transport.mjs',
+              'Server/multiplayer/playit.mjs', 'Server/src/multiplayer-endpoint.mjs'
             )) {
               if ($paths -notcontains "Blessing-Kart-Windows-x64/$entry") {
                 throw "Missing $entry"

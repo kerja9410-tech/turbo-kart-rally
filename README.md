@@ -77,3 +77,13 @@ Dari akar source jalankan `node qa/laps.mjs`, `npm ci --prefix multiplayer --ign
 
 - `node qa/courses.cjs` mempercepat simulasi offline. DRAW=1 menyimpan tiga frame 3D ke .work.
 - `node qa/online.cjs` memakai dua profil lokal, gas manual, tiga trigger, Lightning dan Autopilot. PLAYERS=4, COURSE=desa, LAPS=2, ENDPOINT dan DROP=1 merupakan opsi terpisah. Secara default pengujian ini melewati render GPU akhir. CAPTURE=1 menyimpan lobi dan satu frame naga per pemain. SWEEP=1 menguji aktivasi, target dan pembersihan 25 trigger dari pengirim yang bergantian serta pemberitahuan koneksi putus. Gunakan DRAW=1 pada GPU yang mampu untuk render kontinu.
+
+
+## Multiplayer via Playit.gg gratis (Windows 1.2.0)
+
+Server UDP 7777 berjalan otomatis di aplikasi Windows, atau jalankan
+`Server/Start-Playit-Server.cmd` untuk server terpisah.
+Pada PC penyelenggara, aktifkan Playit Agent dengan tunnel UDP menuju
+`127.0.0.1:7777`. Semua pemain pilih **Playit.gg (UDP gratis)** di lobi dan
+masukkan **alamat publik:port** dari dashboard Playit. WebSocket lama tetap ada.
+Lihat [panduan setup Playit](docs/MULTIPLAYER.md#playitgg-gratis-udp--antar-jaringan-tanpa-hosting-berbayar).

@@ -53,7 +53,7 @@ const dest = join(folder, 'resources/app');
 for (const path of ['index.html', 'src', 'vendor', 'server.mjs', 'LICENSE']) {
   await cp('dist/Blessing-Kart/' + path, join(dest, path), { recursive: true });
 }
-for (const path of ['multiplayer/server.mjs', 'multiplayer/package.json', 'multiplayer/node_modules/ws']) {
+for (const path of ['multiplayer/server.mjs', 'multiplayer/playit.mjs', 'multiplayer/udp-transport.mjs', 'multiplayer/playit-server.mjs', 'multiplayer/package.json', 'multiplayer/node_modules/ws']) {
   await cp(path, join(dest, path), { recursive: true });
 }
 for (const path of ['package.json', 'desktop.cjs']) await cp('desktop/' + path, join(dest, path));
@@ -62,13 +62,16 @@ for (const path of ['README.md', 'docs/BLESSFINITY.md', 'docs/MULTIPLAYER.md',
   await cp(path, join(folder, path));
 }
 // Optional server source. Do not include a local profile, token or node_modules.
-for (const path of ['multiplayer/server.mjs','multiplayer/package.json','multiplayer/package-lock.json',
-  'src/config.js','src/catalog.mjs','src/courses.mjs','LICENSE']) {
+for (const path of ['multiplayer/server.mjs','multiplayer/playit.mjs','multiplayer/udp-transport.mjs','multiplayer/playit-server.mjs','multiplayer/package.json','multiplayer/package-lock.json',
+  'src/config.js','src/catalog.mjs','src/courses.mjs','src/multiplayer-endpoint.mjs','LICENSE']) {
   await cp(path,join(folder,'Server',path),{recursive:true});
 }
 await cp('desktop/Start-Multiplayer-Server.cmd', join(folder, 'Server/Start-Multiplayer-Server.cmd'));
 const launcher = join(folder, 'Server/Start-Multiplayer-Server.cmd');
 await writeFile(launcher, (await readFile(launcher, 'utf8')).replace(/\r?\n/g, '\r\n'));
+await cp('desktop/Start-Playit-Server.cmd', join(folder, 'Server/Start-Playit-Server.cmd'));
+const playitLauncher = join(folder, 'Server/Start-Playit-Server.cmd');
+await writeFile(playitLauncher, (await readFile(playitLauncher, 'utf8')).replace(/\r?\n/g, '\r\n'));
 await writeFile(
   join(folder, 'MULAI DI SINI.txt'),
   [
@@ -79,7 +82,10 @@ await writeFile(
     'Tekan tombol atau pilih dari daftar, lalu Simpan.',
     'Atur Keystroke yang sama di Blessfinity. Fokuskan game dan tunggu GO.',
     'Aplikasi menjalankan server multiplayer lokal otomatis di port 4179.',
-    'Untuk pemain dari lokasi lain, ikuti panduan server internet di docs/MULTIPLAYER.md.',
+    'Playit gratis: jalankan game/server di PC penyelenggara dan Playit Agent (UDP 127.0.0.1:7777).',
+    'Pada semua PC pilih Mode Multiplayer > Playit.gg (UDP gratis), isi alamat publik Playit beserta port.',
+    'Server juga dapat dijalankan terpisah lewat Server/Start-Playit-Server.cmd.',
+    'Baca docs/MULTIPLAYER.md untuk detail dan batasan.' ,
     'Jika server lokal gagal, buka Server/Start-Multiplayer-Server.cmd.',
     'Baca README.md untuk kontrol game dan docs/BLESSFINITY.md untuk API.',
   ].join('\r\n'),

@@ -2,7 +2,7 @@
 
 ## Mulai di Windows
 
-1. Buka [Actions](https://github.com/kerja9410-tech/turbo-kart-rally/actions/workflows/windows.yml), pilih run **Build Blessing Kart for Windows** yang sukses di cabang **blessing-online**. Cocokkan commit antarpemain. Unduh **Blessing-Kart-Windows-x64.zip** dari **Artifacts**. GitHub mungkin meminta login. Artifact bisa kedaluwarsa.
+1. Buka [Actions](https://github.com/kerja9410-tech/turbo-kart-rally/actions/workflows/windows.yml), pilih run **Build Blessing Kart for Windows** yang sukses di cabang **blessing-online-playit** (versi Playit) atau **blessing-online** (versi lama). Cocokkan commit antarpemain. Unduh **Blessing-Kart-Windows-x64.zip** dari **Artifacts**. GitHub mungkin meminta login. Artifact bisa kedaluwarsa.
 2. Ekstrak semuanya, buka **Blessing Kart Racing.exe**. Simpan file pendamping di folder yang sama. Aplikasi menyalakan server ruangan lokal otomatis. Bermain pada satu komputer tidak memerlukan instalasi Node.
 3. Tekan Enter. Pilih pembalap dan bodi. Untuk offline pilih Track dan 1–10 pada LAPS, lalu Race. Endless tetap tanpa batas. Teluk Surya sekitar 2,12 km dan Desa Padi Emas sekitar 3,41 km.
 4. Untuk bermain bersama pilih **Mode → Multiplayer → Lobi**. Masukkan alamat server di layar lobi. Alamat disimpan di profil lokal. Masukkan hanya alamat dari penyelenggara tepercaya, tanpa token atau kata sandi.
@@ -11,6 +11,30 @@
 Jika **Gabung** menampilkan “Kode ruangan tidak ditemukan” padahal pemilik sudah membuat ruangan, periksa alamat server di kedua layar. `ws://127.0.0.1:4179` selalu menunjuk komputer pemain itu sendiri. Dua komputer yang sama-sama memakai alamat tersebut justru terhubung ke dua server yang berbeda. Kode juga hilang bila server pemilik berhenti atau game Windows yang menjalankan server lokal ditutup. Pemilik harus tetap berada di lobi, dan semua pemain perlu tersambung ke satu server yang dapat dijangkau bersama. Untuk jaringan rumah gunakan petunjuk LAN di bawah; untuk lokasi berbeda gunakan server internet dengan WSS. Setelah alamat benar, buat ruangan baru dan bagikan kode barunya.
 6. Pemilik memilih lintasan dan lap di lobi. Perubahan pilihan menghapus status siap. Semua orang termasuk pemilik klik **Siap**. Setelah minimal dua orang siap dan tidak ada yang menunggu, pemilik klik **Mulai balapan**. Game menunggu semua klien memuat lalu menghitung mundur.
 7. Pakai WASD atau panah. Tekan B setelah GO untuk Autopilot. Esc atau P membuka pilihan keluar sambil balapan terus berjalan. Pertahankan jendela aktif. Sesudah finis tunggu tabel bersama lalu pilih Main Menu. Buat kode baru untuk pertandingan berikutnya.
+
+## Playit.gg gratis (UDP) — antar jaringan tanpa hosting berbayar
+
+Gunakan **build Windows 1.2.0 atau lebih baru** pada setiap PC. WebSocket yang lama tetap tersedia. Playit UDP hanya tersedia melalui aplikasi Windows (browser biasa dari source tidak mempunyai penghubung UDP native).
+
+### PC penyelenggara — cukup satu
+
+1. Jalankan Playit Agent dan pastikan status **Online**.
+2. Di dashboard Playit buat/pakai tunnel **Other software → UDP (Free)**, satu port, local address **127.0.0.1**, local port **7777**, region **Automatic (Free)**. Jangan arahkan ke port game/Blessfinity 4178.
+3. Buka **Blessing Kart Racing.exe** (server ruangan dan relay UDP berjalan otomatis). Biarkan game dan Playit Agent terbuka. Alternatif: jalankan **Server/Start-Playit-Server.cmd** dari ZIP lengkap untuk server terpisah, lalu buka game jika ingin ikut bermain. Jangan menjalankan dua server pada port yang sama.
+4. Salin **alamat publik beserta PORT publik** yang diberikan Playit, misalnya `nama.playit.gg:12345` (contoh, bukan alamat asli). Port publik mungkin berbeda dari 7777.
+5. Dari source, setelah `npm ci --prefix multiplayer --ignore-scripts`, jalankan `npm run start:playit --prefix multiplayer` untuk server terpisah.
+
+### Semua PC pemain
+
+1. Buka game → Mode Multiplayer → Lobi → Alamat server.
+2. Pilih **Playit.gg (UDP gratis)** pada Jenis koneksi.
+3. Tempel alamat publik dengan port dari langkah 4, tanpa kata sandi. Jangan masukkan `127.0.0.1` pada PC pemain atau awalan ws:// ketika memilih UDP. Alamat dan pilihan mode tersimpan terpisah dari WebSocket.
+4. Satu pemain membuat ruangan dan membagikan kode enam angka. Pemain lain memakai alamat yang sama dan klik Gabung. Banyak ruangan menggunakan satu server. Maksimum empat pemain per ruangan; sampai 16 koneksi bersamaan dalam empat ruangan telah diuji secara lokal.
+5. Semua klik Siap; pemilik memilih lintasan dan jumlah lap. Setelah selesai, buat kode room baru.
+
+Jika tunnel tidak merespons: pastikan Playit Agent online di PC penyelenggara, server/game berjalan, tunnel benar-benar UDP dan menuju port lokal 7777, serta alamat serta port publik yang dimasukkan benar. Coba dua PC dengan koneksi internet berbeda dulu. PC penyelenggara harus tetap menyala dan tidak sleep, termasuk ketika tidak ikut bermain. Jika Wi-Fi putus atau PC mati, server dan ruang tidak bisa diakses.
+
+UDP mode mempertahankan protokol ruangan yang sama dengan WebSocket melalui penghubung native lokal. Paket diakui, diurutkan dan dikirim ulang saat hilang; fragmentasi dibatasi. Simulasi paket hilang dan tidak berurutan, room campuran WS/UDP, start, lap, gift, item dan hasil bersama telah diuji lokal. Belum diuji melalui relay Playit sesungguhnya atau dengan 16 PC yang merender game sambil live. Latensi, kapasitas dan availability paket gratis tidak dijamin. Tidak ada enkripsi/autentikasi pengguna pada mode UDP; gunakan dengan host tepercaya dan bagikan kode ruang secara pribadi. Sesi yang benar-benar putus tidak dipulihkan di tengah balapan.
 
 ## Server lokal dan server internet
 
@@ -33,7 +57,7 @@ Perintah pertama mengunduh pustaka ws sesuai lockfile dan perlu internet saat pe
 
 ## Memasang server internet
 
-Endpoint publik belum aktif. Berkas `render.yaml` di akar repo menyiapkan satu layanan web Render dengan paket gratis untuk uji awal. Pilih cabang `blessing-online` saat menghubungkan repositori. Layanan gratis dapat tidur saat sepi, memiliki batas sumber daya dan tidak cocok dijanjikan selalu aktif. Jangan naik ke paket berbayar tanpa persetujuan pemilik. Setelah layanan aktif, uji `/health` serta dua klien dari alamat internet berbeda sebelum alamat WSS dimasukkan sebagai bawaan build Windows. Alternatifnya gunakan layanan web Node yang mendukung koneksi WebSocket jangka panjang dan TLS, atau VPS. Pengaturan berikut memakai akar repo cabang blessing-online atau isi folder Server saja.
+Endpoint publik belum aktif. Berkas `render.yaml` di akar repo menyiapkan satu layanan web Render dengan paket gratis untuk uji awal. Pilih cabang `blessing-online` atau `blessing-online-playit` saat menghubungkan repositori. Layanan gratis dapat tidur saat sepi, memiliki batas sumber daya dan tidak cocok dijanjikan selalu aktif. Jangan naik ke paket berbayar tanpa persetujuan pemilik. Setelah layanan aktif, uji `/health` serta dua klien dari alamat internet berbeda sebelum alamat WSS dimasukkan sebagai bawaan build Windows. Alternatifnya gunakan layanan web Node yang mendukung koneksi WebSocket jangka panjang dan TLS, atau VPS. Pengaturan berikut memakai akar repo cabang blessing-online atau isi folder Server saja.
 
 | Pengaturan | Nilai |
 |---|---|

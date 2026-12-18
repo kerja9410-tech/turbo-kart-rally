@@ -3,16 +3,26 @@ const { once } = require('node:events');
 const checking = app.commandLine.hasSwitch('check-startup');
 const hidden = checking || app.commandLine.hasSwitch('hidden-test');
 const port = Number(process.env.PORT || 4178);
-let window, server, roomServer, stopRooms;
+let window, server, roomServer, stopRooms, stopProxy, udpRelay;
 async function start() {
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error('Invalid PORT');
   process.env.PORT = String(port);
   ({ server } = await import('./server.mjs'));
   if (!server.listening) await once(server, 'listening');
+  const playit = await import('./multiplayer/playit.mjs');
+  stopProxy = playit.attachPlayitClient(server, 'http://127.0.0.1:' + port);
   try {
     const rooms = await import('./multiplayer/server.mjs');
     roomServer = await rooms.startMultiplayer({ port: 4179, host: '127.0.0.1' });
     stopRooms = rooms.stopMultiplayer;
+    try {
+      udpRelay = await playit.startPlayitRelay();
+      console.log('Playit UDP ready on 127.0.0.1:7777');
+    } catch (error) {
+      // If a dedicated Playit server is running, or UDP is unavailable,
+      // the WS client and the UDP client proxy still work normally.
+      console.warn('Playit UDP relay unavailable:', error);
+    }
   } catch (error) {
     // Offline play and the local Blessfinity adapter remain available.
     console.warn('Local multiplayer server unavailable:', error);
@@ -72,7 +82,24 @@ async function start() {
       ws.onerror = () => { clearTimeout(timer); resolve(false); };
       ws.onclose = () => { clearTimeout(timer); resolve(false); };
     })`);
-    app.exit(ok && roomServer?.listening && roomCreated ? 0 : 2);
+    const udpRoomCreated = await contents.executeJavaScript(`new Promise((resolve) => {
+      const ws = new WebSocket('ws://' + location.host + '/multiplayer/udp?target=127.0.0.1:7777');
+      const timer = setTimeout(() => { ws.close(); resolve(false); }, 12000);
+      ws.onopen = () => ws.send(JSON.stringify({
+        type: 'create', character: 0, kit: 'Classic', course: 'bay', laps: 5
+      }));
+      ws.onmessage = (event) => {
+        try {
+          const message = JSON.parse(event.data);
+          if (message.type === 'room') {
+            clearTimeout(timer); ws.close();
+            resolve(/^[0-9]{6}$/.test(message.code) && message.laps === 5);
+          }
+        } catch { clearTimeout(timer); resolve(false); }
+      };
+      ws.onerror = ws.onclose = () => { clearTimeout(timer); resolve(false); };
+    })`);
+    app.exit(ok && roomServer?.listening && roomCreated && udpRelay && udpRoomCreated ? 0 : 2);
   }
 }
 app.setAppUserModelId('id.blessing.kart.racing');
@@ -85,6 +112,8 @@ if (!app.requestSingleInstanceLock()) {
   });
   app.on('window-all-closed', () => app.quit());
   app.on('before-quit', () => {
+    stopProxy?.();
+    udpRelay?.close();
     server?.close();
     server?.closeAllConnections();
     if (roomServer) stopRooms?.();

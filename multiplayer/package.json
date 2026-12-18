@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node server.mjs"
+    "start": "node server.mjs",
+    "start:playit": "node playit-server.mjs"
   },
   "engines": {
     "node": ">=22"

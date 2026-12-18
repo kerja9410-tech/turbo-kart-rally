@@ -3,6 +3,7 @@ import { courses, validLaps } from './courses.mjs';
 import { bus } from './events.js';
 import { Queue } from './catalog.mjs';
 import { playEffect } from './play.js';
+import { parseUdpEndpoint } from './multiplayer-endpoint.mjs';
 import { PUBLIC_MULTIPLAYER_URL } from './public-endpoint.mjs';
 
 const courseOptions = courses.map((c) => `<option value="${c.id}">${c.name} · ${c.km} km</option>`).join('');
@@ -23,8 +24,9 @@ export class Online {
         ${publicServer ? '<p>Server online bawaan · Buat ruangan atau masukkan kode.</p>' : ''}
         <details id="serverSettings" ${publicServer ? '' : 'open'}>
           <summary>Alamat server ${publicServer ? '(opsional)' : ''}</summary>
+          <label>Jenis koneksi<select id="connectionType"><option value="ws">WebSocket (LAN / internet)</option><option value="udp">Playit.gg (UDP gratis)</option></select></label>
           <label>Server multiplayer<input id="endpoint" value="${publicServer ? PUBLIC_MULTIPLAYER_URL : 'ws://127.0.0.1:4179'}" maxlength="240" spellcheck="false"></label>
-          <p>Semua pemain harus memakai server yang sama. 127.0.0.1 hanya berlaku di komputer ini.</p>
+          <p id="endpointHelp">Semua pemain harus memakai server yang sama. 127.0.0.1 hanya berlaku di komputer ini.</p>
         </details>
         <button class="action" id="create">Buat ruangan</button>
         <div class="pair"><input aria-label="Kode ruangan" id="code" placeholder="Kode 6 angka" maxlength="6" inputmode="numeric"><button id="enter">Gabung</button></div>
@@ -51,6 +53,26 @@ export class Online {
       if (saved && (!publicServer || !/^ws:\/\/(127\.0\.0\.1|localhost):4179\/?$/.test(saved)))
         $('#endpoint').value = saved;
     } catch {}
+    this.endpoints = { ws: $('#endpoint').value, udp: '' };
+    try {
+      this.endpoints.udp = localStorage.bkrUdpServer || '';
+      if (localStorage.bkrConnection === 'udp') $('#connectionType').value = 'udp';
+    } catch {}
+    let previousMode = 'ws';
+    const refreshEndpoint = () => {
+      this.endpoints[previousMode] = $('#endpoint').value;
+      const mode = $('#connectionType').value;
+      $('#endpoint').value = this.endpoints[mode];
+      $('#endpoint').placeholder = mode === 'udp' ? 'hostname Playit:port publik' : 'ws://127.0.0.1:4179';
+      $('#endpointHelp').textContent = mode === 'udp'
+        ? 'Gunakan alamat dan port publik Playit (bukan 127.0.0.1:7777). Mode ini memerlukan aplikasi Windows terbaru.'
+        : 'Semua pemain harus memakai server yang sama. 127.0.0.1 hanya berlaku di komputer ini.';
+      if (mode === 'udp') $('#serverSettings').open = true;
+      previousMode = mode;
+      try { localStorage.bkrConnection = mode; } catch {}
+    };
+    $('#connectionType').onchange = refreshEndpoint;
+    refreshEndpoint();
     $('#leave').onclick = () => this.close();
     $('#stay').onclick = () => dialog.close();
     $('#quitOnline').onclick = () => quit();
@@ -121,7 +143,9 @@ export class Online {
     this.panel('error');
     this.status(message);
     this.$('#retry').textContent = this.attempt === 'join' ? 'Periksa kode' : 'Coba lagi';
-    this.$('#errorHelp').textContent = endpoint.includes('127.0.0.1') || endpoint.includes('localhost')
+    this.$('#errorHelp').textContent = this.$('#connectionType').value === 'udp'
+      ? 'Pastikan game Windows terbaru, Playit Agent online di PC server, tunnel UDP menuju 127.0.0.1:7777, dan game/server di PC itu tetap terbuka. Masukkan alamat dan port publik Playit.'
+      : endpoint.includes('127.0.0.1') || endpoint.includes('localhost')
       ? `Alamat ${endpoint} hanya untuk komputer ini. Tutup lalu buka lagi game Windows. Jika tetap gagal, periksa port 4179 atau jalankan Server → Start-Multiplayer-Server.cmd.`
       : `Periksa apakah server di ${endpoint} sedang berjalan dan semua pemain memakai alamat yang sama.`;
     this.$('#leave').focus();
@@ -133,15 +157,24 @@ export class Online {
     if (type === 'join' && !/^\d{6}$/.test(code)) return this.status('Masukkan kode 6 angka.');
     let ws;
     try {
-      const url = new URL($('#endpoint').value.trim());
-      if (!['ws:', 'wss:'].includes(url.protocol) || url.username || url.password || url.search || url.hash)
-        throw Error();
-      ws = this.socket = new WebSocket(url);
-      try {
-        localStorage.bkrServer = url.href;
-      } catch {}
+      if ($('#connectionType').value === 'udp') {
+        const target = parseUdpEndpoint($('#endpoint').value);
+        // Electron's sandboxed renderer cannot open a raw UDP socket.
+        // A same-origin, loopback-only native bridge does the UDP transport.
+        if (location.protocol !== 'http:' || location.hostname !== '127.0.0.1') throw Error();
+        ws = this.socket = new WebSocket('ws://' + location.host + '/multiplayer/udp?target=' + encodeURIComponent(target.address));
+        try { localStorage.bkrUdpServer = target.address; } catch {}
+      } else {
+        const url = new URL($('#endpoint').value.trim());
+        if (!['ws:', 'wss:'].includes(url.protocol) || url.username || url.password || url.search || url.hash)
+          throw Error();
+        ws = this.socket = new WebSocket(url);
+        try { localStorage.bkrServer = url.href; } catch {}
+      }
     } catch {
-      return this.status('Periksa alamat ws:// atau wss:// tanpa kata sandi atau token.');
+      return this.status($('#connectionType').value === 'udp'
+        ? 'Masukkan alamat publik Playit beserta port (contoh: nama.playit.gg:12345) di aplikasi Windows terbaru.'
+        : 'Periksa alamat ws:// atau wss:// tanpa kata sandi atau token.');
     }
     $('#create').disabled = $('#enter').disabled = true;
     this.status('Menghubungkan…');

@@ -52,7 +52,10 @@ for (const path of ['index.html', 'src', 'vendor', 'server.mjs', 'LICENSE']) {
   await cp('dist/Blessing-Kart/' + path, join(dest, path), { recursive: true });
 }
 for (const path of ['package.json', 'desktop.cjs']) await cp('desktop/' + path, join(dest, path));
-for (const path of ['README.md', 'docs/BLESSFINITY.md', 'docs/MULTIPLAYER.md']) await cp(path, join(folder, path));
+for (const path of ['README.md', 'docs/BLESSFINITY.md', 'docs/MULTIPLAYER.md',
+  'docs/screenshots/desa.jpg', 'docs/screenshots/dragon-0.jpg', 'docs/screenshots/dragon-1.jpg']) {
+  await cp(path, join(folder, path));
+}
 // Optional server source. Do not include a local profile, token or node_modules.
 for (const path of ['multiplayer/server.mjs','multiplayer/package.json','multiplayer/package-lock.json',
   'src/config.js','src/catalog.mjs','src/courses.mjs','LICENSE']) {

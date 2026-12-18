@@ -4,6 +4,8 @@ Teluk Surya (2,12 km) dan Desa Padi Emas (3,41 km) · Indonesia
 
 **[Panduan multiplayer dan server](docs/MULTIPLAYER.md)** · Dua hingga empat slot. Pilih pembalap, Mode → Multiplayer → Lobi. Semua pemain perlu alamat server yang sama dan kode ruangan. Belum ada server publik bawaan.
 
+[Lihat lintasan desa](docs/screenshots/desa.jpg) · [Dragon Attack dari kamera P1](docs/screenshots/dragon-0.jpg) · [Kamera P2](docs/screenshots/dragon-1.jpg)
+
 ## Aplikasi Windows x64
 
 Ekstrak seluruh isi **Blessing-Kart-Windows-x64.zip**. Buka **Blessing Kart Racing.exe** di dalam folder hasil ekstraksi. Biarkan semua file pendamping di folder yang sama. Aplikasi sudah menyertakan runtime dan server lokal di 127.0.0.1 port 4178. Menutup aplikasi menghentikan server itu. Pengaturan aplikasi terpisah dari profil browser.
@@ -70,4 +72,4 @@ Berbasis [Turbo Kart Rally](https://github.com/bridge-mind/turbo-kart-rally) © 
 Dari akar source jalankan `node qa/laps.mjs`, `npm ci --prefix multiplayer --ignore-scripts`, lalu `node qa/rooms.mjs` dengan Node 24. Tes ruangan membuat proses server sementara. Untuk pengujian game, jalankan kedua server lokal seperti di [panduan](docs/MULTIPLAYER.md). Sediakan Playwright dan arahkan variabel lingkungan CHROME ke executable Chrome atau Chromium jika berbeda dari /usr/bin/chromium.
 
 - `node qa/courses.cjs` mempercepat simulasi offline. DRAW=1 menyimpan tiga frame 3D ke .work.
-- `node qa/online.cjs` memakai dua profil lokal, gas manual, tiga trigger, Lightning dan Autopilot. PLAYERS=4, COURSE=desa, LAPS=2, ENDPOINT dan DROP=1 merupakan opsi terpisah. Secara default pengujian ini melewati render GPU akhir. CAPTURE=1 menyimpan lobi dan satu frame naga per pemain. Gunakan DRAW=1 pada GPU yang mampu untuk render kontinu.
+- `node qa/online.cjs` memakai dua profil lokal, gas manual, tiga trigger, Lightning dan Autopilot. PLAYERS=4, COURSE=desa, LAPS=2, ENDPOINT dan DROP=1 merupakan opsi terpisah. Secara default pengujian ini melewati render GPU akhir. CAPTURE=1 menyimpan lobi dan satu frame naga per pemain. SWEEP=1 menguji aktivasi, target dan pembersihan 25 trigger dari pengirim yang bergantian serta pemberitahuan koneksi putus. Gunakan DRAW=1 pada GPU yang mampu untuk render kontinu.

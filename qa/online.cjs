@@ -104,6 +104,40 @@ async function all(fn) {
         p.evaluate(() => [__game.online.startTime, __game.world.player.index, __game.world.track.name]),
       ),
     );
+    if (process.env.SWEEP) {
+      const ids = await host.evaluate(async () => [...(await import('/src/catalog.mjs')).catalog.keys()]);
+      assert.equal(ids.length, 25);
+      for (const [i, id] of ids.entries()) {
+        const source = i % count;
+        const status = await pages[source].evaluate(
+          (triggerId) => __game.studio.fire({ triggerId, duration: 1200, eventId: crypto.randomUUID() }),
+          id,
+        );
+        assert.equal(status, 'queued');
+        await all((p) =>
+          p.waitForFunction((id) => __game.world.scene.getObjectByName('live-' + id) != null, id, {
+            timeout: 9000,
+          }),
+        );
+        const targets = await all((p) =>
+          p.evaluate((source) => {
+            const w = __game.world;
+            return (w.karts[source].relay || w.queue).active[0].fx.k.index;
+          }, source),
+        );
+        assert(targets.every((t) => t === targets[0]));
+        await all((p) =>
+          p.waitForFunction((id) => !__game.world.scene.getObjectByName('live-' + id), id, { timeout: 9000 }),
+        );
+        console.log('Created and cleared', id, source, '->', targets[0]);
+      }
+      assert.deepEqual(errors, []);
+      await host.evaluate(() => __game.online.socket.close());
+      await host.waitForFunction(() => __game.state === 'title' && document.querySelector('#online').open);
+      assert.match(await host.innerText('#online output'), /terputus/);
+      console.log('PASS 25 relay targets, cleanup and connection loss notice');
+      return;
+    }
     await all((p) => p.keyboard.down('w'));
     await all((p) => p.waitForFunction(() => __game.world.karts.every((k) => k.speed > 5)));
     await all((p) => p.keyboard.up('w'));
